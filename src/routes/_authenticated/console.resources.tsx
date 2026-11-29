@@ -230,6 +230,11 @@ function ResourcesPage() {
           </Button>
         </div>
 
+        {votes.isError && (
+          <p role="alert" className="mt-3 text-sm text-destructive">
+            Could not load your voting status. Refresh the page before voting.
+          </p>
+        )}
         <ul className="mt-4 space-y-3">
           {requests.data?.map((r) => (
             <li
@@ -240,7 +245,7 @@ function ResourcesPage() {
                 size="sm"
                 variant="outline"
                 className="shrink-0"
-                disabled={votes.isLoading || votes.isError || vote.isPending || votedRequestIds.has(r.id)}
+                disabled={!userId || votes.isLoading || votes.isError || vote.isPending || votedRequestIds.has(r.id)}
                 onClick={() => vote.mutate(r.id)}
               >
                 {votedRequestIds.has(r.id) ? "✓ Voted" : `▲ ${r.vote_count}`}
