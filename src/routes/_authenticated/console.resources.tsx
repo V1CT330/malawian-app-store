@@ -112,6 +112,19 @@ function ResourcesPage() {
     },
   });
 
+  const votes = useQuery({
+    queryKey: ["feature-votes", userId],
+    enabled: Boolean(userId),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("feature_votes")
+        .select("request_id")
+        .eq("user_id", userId!);
+      if (error) throw error;
+      return (data ?? []).map((vote) => vote.request_id);
+    },
+  });
+
   const submit = useMutation({
     mutationFn: async () => {
       if (!userId) throw new Error("Sign in required");
@@ -131,16 +144,31 @@ function ResourcesPage() {
   });
 
   const vote = useMutation({
-    mutationFn: async (r: FeatureRequest) => {
+    mutationFn: async (requestId: string) => {
+      if (!userId) throw new Error("Sign in required");
       const { error } = await supabase
-        .from("feature_requests")
-        .update({ vote_count: r.vote_count + 1 })
-        .eq("id", r.id);
+        .from("feature_votes")
+        .insert({ request_id: requestId, user_id: userId });
       if (error) throw error;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["feature-requests"] }),
-    onError: (e: Error) => toast.error(e.message),
+    onSuccess: async () => {
+      toast.success("Vote recorded");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["feature-requests"] }),
+        queryClient.invalidateQueries({ queryKey: ["feature-votes", userId] }),
+      ]);
+    },
+    onError: (error: Error) => {
+      if ((error as Error & { code?: string }).code === "23505") {
+        toast.message("You have already voted for this request.");
+      } else {
+        toast.error(error.message);
+      }
+      void queryClient.invalidateQueries({ queryKey: ["feature-votes", userId] });
+    },
   });
+
+  const votedRequestIds = new Set(votes.data ?? []);
 
   return (
     <ConsoleShell title="Help and resources">
@@ -212,9 +240,10 @@ function ResourcesPage() {
                 size="sm"
                 variant="outline"
                 className="shrink-0"
-                onClick={() => vote.mutate(r)}
+                disabled={votes.isLoading || votes.isError || vote.isPending || votedRequestIds.has(r.id)}
+                onClick={() => vote.mutate(r.id)}
               >
-                ▲ {r.vote_count}
+                {votedRequestIds.has(r.id) ? "✓ Voted" : `▲ ${r.vote_count}`}
               </Button>
               <div className="min-w-0">
                 <p className="text-sm font-medium">{r.title}</p>
