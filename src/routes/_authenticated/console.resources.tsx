@@ -164,7 +164,10 @@ function ResourcesPage() {
       } else {
         toast.error(error.message);
       }
-      void queryClient.invalidateQueries({ queryKey: ["feature-votes", userId] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["feature-requests"] }),
+        queryClient.invalidateQueries({ queryKey: ["feature-votes", userId] }),
+      ]);
     },
   });
 
