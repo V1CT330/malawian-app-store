@@ -339,8 +339,7 @@ function SettingsPage({ section = "overview" }: { section?: "overview" | "profil
                     <span className="min-w-0 flex-1"><span className="block text-xl font-bold">{isSigningOut ? "Signing out…" : "Sign Out"}</span><span className="mt-1 block text-sm text-slate-600 dark:text-slate-300 sm:text-base">Leave your account securely</span></span>
                   </button>
                 </div>
-                <div className="flex min-h-[72px] items-center justify-center gap-3 rounded-[1.4rem] bg-blue-100/90 px-4 py-4 text-center text-sm text-blue-950 dark:bg-blue-950/70 dark:text-blue-100 sm:text-base"><Info className="h-6 w-6 shrink-0 fill-current text-blue-600 dark:text-blue-300" /><span>Enjoy a better experience with Malawian App Store! 🇲🇼</span></div>
-              </div>
+                              </div>
             )}
             {section === "profile" && (
 <section id="profile" className="scroll-mt-24 rounded-2xl border border-border/70 bg-background/90 p-4 sm:p-5">
