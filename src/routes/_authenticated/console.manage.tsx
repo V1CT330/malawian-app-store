@@ -104,7 +104,7 @@ function TeamPage() {
     mutationFn: async () => {
       if (!userId) throw new Error("Sign in required");
       const clean = email.trim().toLowerCase();
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(clean)) throw new Error("Enter a valid email address");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) throw new Error("Enter a valid email address");
 
       const { data: authData, error: authError } = await supabase.auth.getUser();
       if (authError) throw authError;
