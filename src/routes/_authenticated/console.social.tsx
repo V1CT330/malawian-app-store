@@ -923,8 +923,8 @@ function SocialPage() {
                       </details>}
                     </div>
                     <p className="whitespace-pre-wrap break-words py-1 text-sm leading-6">{post.body}</p>
-                    {post.media_url && post.media_type === "image" && <div className="-mx-4 mb-4 flex w-[calc(100%+2rem)] min-w-0 justify-center overflow-hidden bg-muted/20 sm:-mx-5 sm:w-[calc(100%+2.5rem)]"><img src={post.media_url} alt="Post attachment" loading="lazy" className="block h-auto max-h-[70svh] sm:max-h-[min(75vh,720px)] w-full max-w-full object-contain object-center" /></div>}
-                    {post.media_url && post.media_type === "video" && <div className="-mx-4 mb-4 flex w-[calc(100%+2rem)] min-w-0 justify-center overflow-hidden bg-black sm:-mx-5 sm:w-[calc(100%+2.5rem)]"><video src={post.media_url} controls preload="metadata" className="block h-auto max-h-[70svh] sm:max-h-[min(75vh,720px)] w-full max-w-full object-contain object-center" aria-label="Post video attachment" /></div>}
+                    {post.media_url && post.media_type === "image" && <div className="-mx-4 mb-4 flex w-[calc(100%+2rem)] min-w-0 justify-center overflow-hidden bg-muted/20 sm:-mx-5 sm:w-[calc(100%+2.5rem)]"><img src={post.media_url} alt="Post attachment" loading="lazy" className="mx-auto block h-auto max-h-[70svh] sm:max-h-[min(75vh,720px)] w-auto max-w-full object-contain object-center" /></div>}
+                    {post.media_url && post.media_type === "video" && <div className="-mx-4 mb-4 flex w-[calc(100%+2rem)] min-w-0 justify-center overflow-hidden bg-black sm:-mx-5 sm:w-[calc(100%+2.5rem)]"><video src={post.media_url} controls preload="metadata" className="mx-auto block h-auto max-h-[70svh] sm:max-h-[min(75vh,720px)] w-auto max-w-full object-contain object-center" aria-label="Post video attachment" /></div>}
                     <div className="mt-4 flex items-center justify-around gap-2 pt-3 pb-1 text-sm text-muted-foreground">
                       <button type="button" disabled={toggleReaction.isPending} onClick={() => {
                         const nextReacted = !reacted;
@@ -1078,8 +1078,8 @@ function SocialPage() {
                     <article key={post.id} className="border-b border-border px-4 py-4 last:border-b-0">
                       <time className="text-xs text-muted-foreground" dateTime={post.created_at}>{new Date(post.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</time>
                       <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6">{post.body}</p>
-                      {post.media_url && post.media_type === "image" && <div className="mt-3 flex w-full min-w-0 justify-center overflow-hidden"><img src={post.media_url} alt="Your post attachment" loading="lazy" className="block h-auto max-h-[45svh] sm:max-h-[min(60vh,420px)] max-w-full object-contain object-center" /></div>}
-                      {post.media_url && post.media_type === "video" && <div className="mt-3 flex w-full min-w-0 justify-center overflow-hidden"><video src={post.media_url} controls preload="metadata" className="block h-auto max-h-[45svh] sm:max-h-[min(60vh,420px)] max-w-full object-contain object-center" aria-label="Your post video" /></div>}
+                      {post.media_url && post.media_type === "image" && <div className="mt-3 flex w-full min-w-0 justify-center overflow-hidden"><img src={post.media_url} alt="Your post attachment" loading="lazy" className="mx-auto block h-auto max-h-[45svh] sm:max-h-[min(60vh,420px)] w-auto max-w-full object-contain object-center" /></div>}
+                      {post.media_url && post.media_type === "video" && <div className="mt-3 flex w-full min-w-0 justify-center overflow-hidden"><video src={post.media_url} controls preload="metadata" className="mx-auto block h-auto max-h-[45svh] sm:max-h-[min(60vh,420px)] w-auto max-w-full object-contain object-center" aria-label="Your post video" /></div>}
                     </article>
                   ))
                 ) : (
