@@ -37,33 +37,35 @@ export function useSession() {
 
   useEffect(() => {
     let active = true;
+    const acceptInvitation = () => {
+      void supabase.rpc("accept_team_invitation").then(({ error }) => {
+        if (active && error) {
+          console.error("Could not accept workspace invitation:", error.message);
+        }
+      });
+    };
+
     supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
       setUserId(data.session?.user.id ?? null);
       setReady(true);
+      if (data.session) acceptInvitation();
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       setUserId(session?.user.id ?? null);
       setReady(true);
+      if (event === "SIGNED_IN" && session) {
+        // A same-user magic-link sign-in must recheck newly received invitations.
+        setTimeout(() => {
+          if (active) acceptInvitation();
+        }, 0);
+      }
     });
     return () => {
       active = false;
       sub.subscription.unsubscribe();
     };
   }, []);
-
-  useEffect(() => {
-    if (!userId) return;
-    let active = true;
-    void supabase.rpc("accept_team_invitation").then(({ error }) => {
-      if (active && error) {
-        console.error("Could not accept workspace invitation:", error.message);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [userId]);
 
   return { userId, ready };
 }
