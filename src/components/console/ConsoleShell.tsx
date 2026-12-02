@@ -123,6 +123,7 @@ export function ConsoleShell({
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isSocialRoute = pathname === "/console/social" || pathname.startsWith("/console/social-post");
+  const isNotificationsRoute = pathname === "/notifications" || pathname === "/console/notifications";
   const { userId, profile } = useProfile();
   const isAdmin = useIsAdmin();
   const unread = useUnreadCount("developer");
@@ -171,7 +172,7 @@ export function ConsoleShell({
     <div className={cn("console-square flex min-h-screen bg-muted/20", !isSocialRoute && "developer-mode-shell")}>
       <aside className={cn("sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-r border-sidebar-border bg-background px-4 py-5", !isSocialRoute && "lg:flex")}>
         <Link to="/console" className="mb-6 flex items-center gap-2.5 rounded-2xl px-2 py-1.5">
-          <img src={logo} alt="" width={32} height={32} className="h-8 w-8" />
+          {!isNotificationsRoute && <img src={logo} alt="" width={32} height={32} className="h-8 w-8" />}
           <span className="font-display text-sm font-bold leading-tight">
             Developer
             <span className="block text-xs font-medium text-muted-foreground">
@@ -212,7 +213,7 @@ export function ConsoleShell({
               </SheetTrigger>
               <SheetContent side="left" className="w-[260px] bg-sidebar p-3">
                 <SheetTitle className="mb-4 flex items-center gap-2 px-2 font-display text-sm">
-                  <img src={logo} alt="" width={24} height={24} className="h-6 w-6" />
+                  {!isNotificationsRoute && <img src={logo} alt="" width={24} height={24} className="h-6 w-6" />}
                   Developer console
                 </SheetTitle>
                 <NavList onNavigate={() => setDrawer(false)} />
