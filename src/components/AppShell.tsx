@@ -96,7 +96,7 @@ export function AppShell({
       <footer className="border-t border-border px-4 py-8 pb-28 sm:pb-8">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 text-sm text-muted-foreground">
           <p className="flex items-center gap-2 font-display font-semibold text-foreground">
-            <img src={logo} alt="" width={20} height={20} loading="lazy" className="h-5 w-5" />
+            {pathname !== "/notifications" && <img src={logo} alt="" width={20} height={20} loading="lazy" className="h-5 w-5" />}
             Malawian App Store
           </p>
           <p>Discover and publish apps and websites built in Malawi.</p>
