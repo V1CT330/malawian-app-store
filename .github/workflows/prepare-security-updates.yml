@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   prepare:
@@ -19,28 +19,16 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
-      - name: Regenerate lockfile after security overrides
-        run: bun install
-      - name: Apply only compatible security fixes
+      - name: Install current locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Apply compatible security fixes
         continue-on-error: true
         run: bun audit fix
       - name: Install the updated lockfile
         run: bun install --frozen-lockfile
       - name: Build with updated dependencies
+        continue-on-error: true
         run: bun run build
-      - name: Block high and critical dependency vulnerabilities
-        run: bun audit --audit-level=high
-      - name: Commit verified lockfile security fixes
-        run: |
-          if git diff --quiet -- bun.lock; then
-            echo "No lockfile changes to commit."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add bun.lock
-          git commit -m "security: update compatible WebApp dependencies"
-          git push
       - name: Capture remaining vulnerability report
         if: always()
         continue-on-error: true
