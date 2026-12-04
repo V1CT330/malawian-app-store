@@ -119,6 +119,27 @@ Update monthly. Leave values blank until measured from reliable sources.
 | Developer retention | Not yet measured | | |
 | User retention | Not yet measured | | |
 
+## Initial production database baseline
+
+Snapshot queried on 2026-12-04 from the connected MAS production database. These are raw database aggregates, not audited investor metrics. Do not publish them externally until the underlying accounts, events, and provider transactions have been classified as genuine pilot activity rather than internal testing or seeded records.
+
+| Measure | Recorded baseline | Qualification |
+|---|---:|---|
+| User profiles | 5 | Includes all profile types; not a customer count |
+| Developer accounts | 4 | Account flag, not necessarily active developers |
+| KYC-approved profiles | 1 | Provider and identity workflow still require operational verification |
+| Listings | 3 | 2 published, 1 archived |
+| Listing view events | 170 | All-time events; 3 distinct viewer IDs |
+| Install events | 39 | All-time events; 1 distinct installer ID |
+| Active publisher entitlements | 2 | Entitlement rows; payment reconciliation still required |
+| Payment sessions | 90 | 3 paid, 32 failed, 55 pending |
+| Recorded paid payment amount | MK15,000 | All 3 paid sessions are tagged `developer_pro`, not `publisher_listing`; do not classify as recurring publisher revenue |
+| Publisher-listing paid sessions | 0 recorded | No paid session under the current per-listing publishing purpose was present in this snapshot |
+
+The payment table shows 55 old pending Developer Pro sessions. Developer Pro is postponed. These records need a reviewed expiry/reconciliation policy before they are treated as valid receivables or active revenue. Do not bulk-delete or rewrite them without first reconciling the provider references.
+
+**Interpretation:** MAS has a small live database footprint and some recorded product activity, but it has not yet demonstrated meaningful market validation or recurring publisher revenue. This supports the investor feedback. The next commercial proof is a genuine developer publishing and paying for a listing under the current pricing model, followed by renewal and retention evidence.
+
 ## Release gates
 
 Do not describe MAS as investor-ready merely because the checklist exists.
