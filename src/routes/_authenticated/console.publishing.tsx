@@ -98,7 +98,7 @@ function PublishingPage() {
       <section className="mb-4 rounded-xl border border-border bg-background p-4">
         <p className="text-sm font-semibold">Publishing fees</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Developer accounts are free. Each published app or website costs MK{PUBLISHER_MONTHLY_PRICE_MWK.toLocaleString("en")} per month or MK{PUBLISHER_ANNUAL_PRICE_MWK.toLocaleString("en")} per year. Drafts and rejected listings are not billed.
+          Developer accounts are free. Each published app or website costs MK{PUBLISHER_MONTHLY_PRICE_MWK.toLocaleString("en")} per month or MK{PUBLISHER_ANNUAL_PRICE_MWK.toLocaleString("en")} per year. Drafts and rejected listings are not billed. Payment is available once a listing is submitted for review; its paid period starts when it goes live.
         </p>
         <Link to="/console/subscription" className="mt-2 inline-flex text-sm font-medium text-primary hover:underline">Premium developer tools are planned for later</Link>
       </section>
@@ -124,7 +124,7 @@ function PublishingPage() {
                       const publicationActive = publication?.status === "active" && !publication.is_grace_period && Date.parse(publication.current_period_end ?? "") > Date.now();
                       const publicationPending = publication?.status === "paid_pending";
                       const covered = publicationActive;
-                      const canPay = !covered && !publicationPending && !loadingEntitlements;
+                      const canPay = (listing.status === "pending" || listing.status === "published") && !covered && !publicationPending && !loadingEntitlements;
                       return (
                         <li key={listing.id} className="py-3">
                           <div className="flex items-center gap-3">
@@ -145,7 +145,7 @@ function PublishingPage() {
                                   ? `Transition grace until ${new Date(publication.current_period_end!).toLocaleDateString()}`
                                   : publicationActive
                                     ? `Publisher ${publication.billing_interval} · active until ${new Date(publication!.current_period_end!).toLocaleDateString()}`
-                                    : "Publishing coverage required"}
+                                    : listing.status === "rejected" ? "Rejected · resubmit before paying" : listing.status === "draft" ? "Draft · submit for review before paying" : "Publishing coverage required"}
                             </p>
                             {canPay && (
                               <div className="flex flex-wrap gap-2">
