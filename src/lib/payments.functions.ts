@@ -10,6 +10,10 @@ import { z } from "zod";
 export const startProCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    const { data: paymentAllowed, error: rateLimitError } = await context.supabase.rpc("consume_payment_checkout_rate_limit");
+    if (rateLimitError) throw new Error("Payment request protection is unavailable. Please retry.");
+    if (paymentAllowed !== true) throw new Error("Too many payment attempts. Try again in one hour.");
+
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { createPaychanguCheckout } = await import("@/lib/payments.server");
     const origin = new URL(getRequest().url).origin;
@@ -68,6 +72,10 @@ export const startPublisherCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => PublisherCheckoutInput.parse(data))
   .handler(async ({ data, context }) => {
+    const { data: paymentAllowed, error: rateLimitError } = await context.supabase.rpc("consume_payment_checkout_rate_limit");
+    if (rateLimitError) throw new Error("Payment request protection is unavailable. Please retry.");
+    if (paymentAllowed !== true) throw new Error("Too many payment attempts. Try again in one hour.");
+
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { createPaychanguCheckout } = await import("@/lib/payments.server");
     const admin = supabaseAdmin as any;
