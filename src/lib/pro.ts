@@ -1,30 +1,23 @@
 /**
  * Developer Pro positioning and Founding Developer programme copy.
- * Pricing is centralised in monetization.ts.
+ * Premium tools are retained for a future launch; no Pro billing is currently offered.
  */
 import { supabase } from "@/integrations/supabase/client";
-import { DEVELOPER_PRO_MONTHLY_PRICE_MWK } from "@/lib/monetization";
 
-export const PRO_MONTHLY_PRICE_MWK = DEVELOPER_PRO_MONTHLY_PRICE_MWK;
-export const PRO_TRIAL_DAYS = 90;
 export const PRO_NAME = "Developer Pro";
 export const PRO_TAGLINE =
-  "Optional professional tools for developers building on the Malawian App Store.";
+  "Premium developer tools planned for a future MAS release.";
 export const CORE_MESSAGE = "Build locally. Promote locally. Get discovered locally.";
-export const CORE_SUPPORT = "An optional monthly toolkit for Malawian developers.";
+export const CORE_SUPPORT = "Premium developer tools are postponed until MAS is ready for launch.";
 
 export const PRO_BENEFITS = [
-  { title: "One published listing included", detail: "Developer Pro covers one active published app or product listing." },
-  { title: "Additional publishing", detail: "Additional active listings cost MK1,000 per listing per month." },
   { title: "Advanced analytics", detail: "Track product views, installs and growth with detailed reports." },
-  { title: "Priority review", detail: "Eligible submissions enter the priority review queue; approval is never guaranteed." },
-  { title: "Developer tools", detail: "Access team collaboration, beta testing and advanced product management tools." },
-  { title: "Promotion opportunities", detail: "Access promotional tools and consideration for featured placements." },
+  { title: "Priority review", detail: "Eligible submissions may enter a priority review queue; approval is never guaranteed." },
+  { title: "Developer tools", detail: "Team collaboration, beta testing and advanced product management tools are planned for a future release." },
+  { title: "Promotion opportunities", detail: "Promotional tools and featured placements may be introduced after launch readiness is established." },
 ] as const;
 
 export const PRO_CHECKLIST = [
-  "One active published listing included",
-  "Additional listings at MK1,000 per listing/month",
   "Advanced analytics and growth reports",
   "Priority review queue",
   "Team collaboration and beta testing tools",
@@ -32,19 +25,19 @@ export const PRO_CHECKLIST = [
 ] as const;
 
 export const WHY_PRO = [
-  { title: "Local Audience", detail: "Build your visibility within a platform designed around Malawi's digital ecosystem." },
-  { title: "Kwacha", detail: "Manage publishing and eligible payments with pricing designed around MWK." },
+  { title: "Local Audience", detail: "Build visibility within a platform designed around Malawi's digital ecosystem." },
+  { title: "Kwacha", detail: "Manage eligible payments with pricing designed around MWK." },
   { title: "Malawi Marketing", detail: "Access promotional tools and opportunities created for Malawian developers." },
 ] as const;
 
 export const WHY_PRO_CLOSING =
-  "Use the tools you need, while keeping basic developer access free.";
+  "Basic developer access and per-listing publishing remain separate from future premium tools.";
 
 export const FOUNDING_HEADLINE = "Founding Developer Program";
 export const FOUNDING_LEAD =
   "You're early. Build your presence before the next generation of Malawian users arrives.";
 export const FOUNDING_SUPPORT =
-  "The consumer store is already being prepared for launch. Founding developers get priority consideration for placement and future promotional opportunities.";
+  "The consumer store is being prepared for launch. Founding developers get priority consideration for placement and future promotional opportunities.";
 export const FOUNDING_PRIORITY_NOTE =
   "Founding developers receive priority consideration for future store placement.";
 
