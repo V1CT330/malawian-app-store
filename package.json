@@ -88,6 +88,7 @@
     "vite": "^8.0.16"
   },
   "overrides": {
-    "@modelcontextprotocol/sdk": "1.32.0"
+    "@modelcontextprotocol/sdk": "1.32.0",
+    "@hono/node-server": "^2.1.6"
   }
 }
