@@ -75,20 +75,6 @@ function SettingsPage({ section = "overview" }: { section?: "overview" | "profil
     staleTime: 5 * 60 * 1000,
   });
 
-  const subscription = useQuery({
-    queryKey: ["subscription", userId],
-    enabled: Boolean(userId && mode === "developer"),
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("subscriptions")
-        .select("plan,status,current_period_end")
-        .eq("user_id", userId!)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
-
   const refresh = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["profile", userId] }),
