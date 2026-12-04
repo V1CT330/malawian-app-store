@@ -106,20 +106,18 @@ export async function settlePayment(txRef: string) {
     verified.currency !== session.currency ||
     !Number.isSafeInteger(session.amount_mwk) ||
     !Number.isSafeInteger(verified.amount) ||
-    verified.amount < session.amount_mwk ||
+    verified.amount !== session.amount_mwk ||
     typeof verified.reference !== "string" ||
     verified.reference.trim().length === 0
   ) {
+    if (verified.paid && verified.amount !== session.amount_mwk) {
+      console.error("[PayChangu] Payment amount mismatch; entitlement not activated", {
+        txRef,
+        expectedAmountMwk: session.amount_mwk,
+        verifiedAmountMwk: verified.amount,
+      });
+    }
     return { ok: false, reason: "unpaid" as const };
-  }
-
-  if (verified.amount > session.amount_mwk) {
-    console.error("[PayChangu] Overpayment requires reconciliation", {
-      txRef,
-      expectedAmountMwk: session.amount_mwk,
-      verifiedAmountMwk: verified.amount,
-      excessAmountMwk: verified.amount - session.amount_mwk,
-    });
   }
 
   const { data: settlement, error: settlementError } = await (supabaseAdmin as any).rpc(
