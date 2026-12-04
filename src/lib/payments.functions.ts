@@ -5,9 +5,12 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { PUBLISHER_ANNUAL_PRICE_MWK, PUBLISHER_MONTHLY_PRICE_MWK } from "@/lib/monetization";
 import { z } from "zod";
 
-const PublisherCheckoutInput = z.object({\n  listingId: z.string().uuid(),\n  billingInterval: z.enum(["monthly", "annual"]),\n});
+const PublisherCheckoutInput = z.object({
+  listingId: z.string().uuid(),
+  billingInterval: z.enum(["monthly", "annual"]),
+});
 
-/** Starts a verified MK1,000 / 30-day publishing payment for one owned listing. */
+/** Starts a verified monthly or annual publishing payment for one owned listing. */
 export const startPublisherCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => PublisherCheckoutInput.parse(data))
@@ -21,6 +24,9 @@ export const startPublisherCheckout = createServerFn({ method: "POST" })
     const admin = supabaseAdmin as any;
     const origin = new URL(getRequest().url).origin;
     const email = (context.claims as { email?: string }).email ?? "";
+    const amountMwk = data.billingInterval === "annual"
+      ? PUBLISHER_ANNUAL_PRICE_MWK
+      : PUBLISHER_MONTHLY_PRICE_MWK;
 
     const { data: listing, error: listingError } = await admin
       .from("listings")
@@ -52,7 +58,7 @@ export const startPublisherCheckout = createServerFn({ method: "POST" })
 
     const { data: pendingSession, error: pendingSessionError } = await admin
       .from("payment_sessions")
-      .select("checkout_url")
+      .select("checkout_url,amount_mwk")
       .eq("user_id", context.userId)
       .eq("purpose", "publisher_listing")
       .eq("listing_id", listing.id)
@@ -62,7 +68,12 @@ export const startPublisherCheckout = createServerFn({ method: "POST" })
       .maybeSingle();
 
     if (pendingSessionError) throw new Error("Could not check for an existing Publisher checkout.");
-    if (pendingSession?.checkout_url) return { checkoutUrl: pendingSession.checkout_url };
+    if (pendingSession?.checkout_url) {
+      if (Number(pendingSession.amount_mwk) !== amountMwk) {
+        throw new Error("A checkout for a different publishing period is already pending. Complete it or wait for it to expire before choosing another option.");
+      }
+      return { checkoutUrl: pendingSession.checkout_url };
+    }
     if (pendingSession) return { pendingCheckout: true };
 
     const txRef = `mas_${crypto.randomUUID().replace(/-/g, "")}`;
