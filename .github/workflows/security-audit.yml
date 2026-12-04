@@ -13,16 +13,15 @@ permissions:
   contents: read
 
 jobs:
-  npm-audit:
+  bun-audit:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: 22
-          cache: npm
-      - name: Install locked dependencies without lifecycle scripts
-        run: npm ci --ignore-scripts
+          bun-version: latest
+      - name: Install the repository's locked dependencies
+        run: bun install --frozen-lockfile
       - name: Fail on high or critical dependency vulnerabilities
-        run: npm audit --audit-level=high
+        run: bun audit --audit-level=high
