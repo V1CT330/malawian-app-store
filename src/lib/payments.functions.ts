@@ -2,70 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { PRO_MONTHLY_PRICE_MWK } from "@/lib/pro";
-import { PUBLISHER_MONTHLY_PRICE_MWK } from "@/lib/monetization";
+import { PUBLISHER_ANNUAL_PRICE_MWK, PUBLISHER_MONTHLY_PRICE_MWK } from "@/lib/monetization";
 import { z } from "zod";
 
-/** Creates a server-side PayChangu hosted checkout for Developer Pro. */
-export const startProCheckout = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { data: paymentAllowed, error: rateLimitError } = await context.supabase.rpc("consume_payment_checkout_rate_limit");
-    if (rateLimitError) throw new Error("Payment request protection is unavailable. Please retry.");
-    if (paymentAllowed !== true) throw new Error("Too many payment attempts. Try again in one hour.");
-
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { createPaychanguCheckout } = await import("@/lib/payments.server");
-    const origin = new URL(getRequest().url).origin;
-    const email = (context.claims as { email?: string }).email ?? "";
-    const txRef = `mas_${crypto.randomUUID().replace(/-/g, "")}`;
-    const returnUrl = `${origin}/api/public/payments/return?tx_ref=${txRef}`;
-
-    const { error: insertError } = await supabaseAdmin.from("payment_sessions").insert({
-      user_id: context.userId,
-      tx_ref: txRef,
-      purpose: "developer_pro",
-      amount_mwk: PRO_MONTHLY_PRICE_MWK,
-      status: "pending",
-    });
-    if (insertError) throw new Error("Could not start payment.");
-
-    try {
-      const checkoutUrl = await createPaychanguCheckout({
-        txRef,
-        amount: PRO_MONTHLY_PRICE_MWK,
-        productName: "Developer Pro",
-        description: "One-month Developer Pro subscription",
-        email,
-        name: "Developer",
-        // PayChangu redirects the customer to callback_url after success.
-        // Keep the webhook endpoint for server-to-server POST notifications only.
-        callbackUrl: `${origin}/api/public/payments/return`,
-        returnUrl,
-      });
-
-      const { error: updateError } = await supabaseAdmin
-        .from("payment_sessions")
-        .update({ checkout_url: checkoutUrl })
-        .eq("tx_ref", txRef);
-      if (updateError) throw new Error("Could not save payment session.");
-
-      return { checkoutUrl };
-    } catch (error) {
-      await supabaseAdmin
-        .from("payment_sessions")
-        .update({ status: "failed" })
-        .eq("tx_ref", txRef)
-        .eq("status", "pending");
-
-      // Preserve the safe provider error so the real integration failure is visible.
-      if (error instanceof Error) throw error;
-      throw new Error("PayChangu could not start this payment. Please try again.");
-    }
-  });
-
-
-const PublisherCheckoutInput = z.object({ listingId: z.string().uuid() });
+const PublisherCheckoutInput = z.object({\n  listingId: z.string().uuid(),\n  billingInterval: z.enum(["monthly", "annual"]),\n});
 
 /** Starts a verified MK1,000 / 30-day publishing payment for one owned listing. */
 export const startPublisherCheckout = createServerFn({ method: "POST" })
@@ -110,40 +50,6 @@ export const startPublisherCheckout = createServerFn({ method: "POST" })
     }
     if (publication?.status === "paid_pending") return { pendingPublication: true };
 
-    const { data: subscription, error: subscriptionError } = await admin
-      .from("subscriptions")
-      .select("id,plan,status,current_period_end,included_listing_id")
-      .eq("user_id", context.userId)
-      .maybeSingle();
-    if (subscriptionError) throw new Error("Could not check your Developer Pro entitlement.");
-
-    const proActive =
-      subscription?.plan === "pro" &&
-      ["active", "cancelled", "trialing"].includes(subscription.status) &&
-      Date.parse(subscription.current_period_end ?? "") > Date.now();
-
-    if (proActive && subscription.included_listing_id === listing.id) {
-      return { included: true };
-    }
-
-    if (proActive && !subscription.included_listing_id) {
-      const { data: claimed, error: claimError } = await admin
-        .from("subscriptions")
-        .update({ included_listing_id: listing.id })
-        .eq("id", subscription.id)
-        .is("included_listing_id", null)
-        .select("id");
-      if (claimError) throw new Error("Could not assign your included Pro publishing slot.");
-      if (claimed?.length) return { included: true };
-
-      const { data: latest } = await admin
-        .from("subscriptions")
-        .select("included_listing_id")
-        .eq("id", subscription.id)
-        .maybeSingle();
-      if (latest?.included_listing_id === listing.id) return { included: true };
-    }
-
     const { data: pendingSession, error: pendingSessionError } = await admin
       .from("payment_sessions")
       .select("checkout_url")
@@ -166,7 +72,7 @@ export const startPublisherCheckout = createServerFn({ method: "POST" })
       tx_ref: txRef,
       purpose: "publisher_listing",
       listing_id: listing.id,
-      amount_mwk: PUBLISHER_MONTHLY_PRICE_MWK,
+      amount_mwk: amountMwk,
       currency: "MWK",
       status: "pending",
     });
@@ -175,11 +81,11 @@ export const startPublisherCheckout = createServerFn({ method: "POST" })
     try {
       const checkoutUrl = await createPaychanguCheckout({
         txRef,
-        amount: PUBLISHER_MONTHLY_PRICE_MWK,
+        amount: amountMwk,
         email,
         name: "MAS Publisher",
         productName: "Publisher",
-        description: `30-day publishing fee for ${listing.name}`,
+        description: `${data.billingInterval === "annual" ? "365-day annual" : "30-day monthly"} publishing fee for ${listing.name}`,
         callbackUrl: `${origin}/api/public/payments/return`,
         returnUrl,
       });
