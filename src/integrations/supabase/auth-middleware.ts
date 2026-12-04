@@ -94,6 +94,18 @@ export const requireSupabaseAuth = createMiddleware({ type: "function" }).server
       throw new Error("Unauthorized: No user ID found in token");
     }
 
+    const { data: rateLimitAllowed, error: rateLimitError } = await supabase.rpc("consume_api_rate_limit");
+    if (rateLimitError) {
+      console.error("[Security] API rate-limit check failed:", rateLimitError.message);
+      throw new Response("Request protection is temporarily unavailable.", { status: 503 });
+    }
+    if (rateLimitAllowed !== true) {
+      throw new Response("Too many requests. Wait one minute and try again.", {
+        status: 429,
+        headers: { "Retry-After": "60" },
+      });
+    }
+
     return next({
       context: {
         supabase,
