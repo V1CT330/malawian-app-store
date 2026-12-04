@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/accordion";
 import { useSession } from "@/hooks/useSession";
 import { supabase } from "@/integrations/supabase/client";
-import { SUBSCRIPTION_BENEFITS } from "@/lib/portal";
 import { useRequireDeveloper } from "@/hooks/useRequireDeveloper";
 
 export const Route = createFileRoute("/_authenticated/console/resources")({
