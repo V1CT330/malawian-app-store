@@ -14,7 +14,7 @@ export default defineTool({
     if (!ctx.isAuthenticated()) {
       return { content: [{ type: "text", text: "Not authenticated" }], isError: true };
     }
-    const supabase = supabaseForUser(ctx);
+    const supabase = await supabaseForUser(ctx);
     const { data: listing, error } = await supabase
       .from("listings")
       .select(
