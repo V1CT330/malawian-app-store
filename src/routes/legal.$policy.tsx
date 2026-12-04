@@ -7,7 +7,7 @@ type Policy = { title: string; updated: string; intro: string; sections: PolicyS
 const policies: Record<string, Policy> = {
   "terms-of-service": {
     title: "Terms of Service",
-    updated: "27 October 2026",
+    updated: "4 December 2026",
     intro: "These terms govern your access to and use of Malawian App Store (MAS), including browsing listings, creating an account, reviewing products, and using marketplace features.",
     sections: [
       { heading: "1. About MAS and acceptance", paragraphs: ["MAS is a marketplace for discovering apps and websites. By accessing or using MAS, you agree to these Terms and the policies linked on this page. If you do not agree, do not use the service.", "MAS may be operated and improved over time. These terms do not promise uninterrupted availability, any particular number of listings, or that a product will remain available."] },
@@ -61,7 +61,7 @@ const policies: Record<string, Policy> = {
   },
   "refund-policy": {
     title: "Refund Policy",
-    updated: "27 October 2026",
+    updated: "4 December 2026",
     intro: "This policy explains how payment and refund requests should be handled on MAS. Refund eligibility depends on the product purchased, the payment provider, the transaction facts, and applicable law.",
     sections: [
       { heading: "1. Publishing payments", paragraphs: ["Each published app or website can be covered by a monthly publishing payment of MK1,000 or an annual payment of MK12,000. Check the checkout summary and any payment-provider fee before confirming payment. Developer Pro is postponed and no new Pro subscription or trial is available.", "Cancellation generally prevents future renewal where the payment system supports it. Access may continue until the end of the paid period. Cancellation alone does not necessarily create a refund for an already-started period."] },
@@ -73,7 +73,7 @@ const policies: Record<string, Policy> = {
   },
   "developer-agreement": {
     title: "Developer Agreement",
-    updated: "27 October 2026",
+    updated: "4 December 2026",
     intro: "This public summary is provided for reference. Developers must read and accept the full version of the MAS Developer Agreement presented in their account before using developer publishing features.",
     sections: [
       { heading: "1. Ownership and licence", paragraphs: ["Developers retain ownership of intellectual property they own. By submitting a product, a developer grants MAS only the limited, non-exclusive permission needed to host, display, review, test, distribute, and promote that product through the marketplace. Developers must have the rights and permissions needed to distribute every submitted asset and product."] },
