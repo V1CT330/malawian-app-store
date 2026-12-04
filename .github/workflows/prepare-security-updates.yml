@@ -22,6 +22,7 @@ jobs:
       - name: Install current locked dependencies
         run: bun install --frozen-lockfile
       - name: Apply only compatible security fixes
+        continue-on-error: true
         run: bun audit fix
       - name: Install the updated lockfile
         run: bun install --frozen-lockfile
