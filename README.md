@@ -65,6 +65,13 @@ Backend authorization and database access must be enforced server-side and throu
 
 Keep the web application separate from the native Android MAS repository. Preserve existing authentication, publishing, review, and developer-verification flows when making changes.
 
+## Investment readiness and release controls
+
+- [Investor readiness register](docs/INVESTOR_READINESS.md): traction, commercial, governance, and data-room evidence gates.
+- [Security and production release checklist](docs/SECURITY_RELEASE_CHECKLIST.md): security verification and stop-ship criteria.
+
+These documents track work still to be completed and must not be treated as proof that a control, audit, metric, or milestone has already been achieved.
+
 ## Repository
 
 - GitHub: [V1CT330/malawian-app-store](https://github.com/V1CT330/malawian-app-store)
