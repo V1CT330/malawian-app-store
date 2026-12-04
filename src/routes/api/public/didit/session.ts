@@ -33,11 +33,24 @@ export const Route = createFileRoute("/api/public/didit/session")({
         }
 
         const authClient = createClient(supabaseUrl, publishableKey, {
+          global: { headers: { Authorization: `Bearer ${tokenMatch[1]}` } },
           auth: { persistSession: false, autoRefreshToken: false },
         });
         const { data: authData, error: authError } = await authClient.auth.getUser(tokenMatch[1]);
         if (authError || !authData.user) {
           return Response.json({ error: "Your session has expired. Sign in again and retry." }, { status: 401 });
+        }
+
+        const { data: sessionAllowed, error: rateLimitError } = await authClient.rpc("consume_didit_session_rate_limit");
+        if (rateLimitError) {
+          console.error("Could not verify Didit session rate limit.", { code: rateLimitError.code });
+          return Response.json({ error: "Verification protection is temporarily unavailable. Please retry." }, { status: 503 });
+        }
+        if (sessionAllowed !== true) {
+          return Response.json(
+            { error: "Too many verification attempts. Try again in one hour." },
+            { status: 429, headers: { "Retry-After": "3600" } },
+          );
         }
 
         try {
