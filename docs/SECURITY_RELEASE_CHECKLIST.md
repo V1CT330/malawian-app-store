@@ -114,3 +114,27 @@ Do not release if any of these remain:
 - Payment reconciliation mismatch.
 - Data loss risk with no tested recovery path.
 - Production build or critical user journey failing.
+
+
+## Current implementation evidence (2026-12-04)
+
+These are observed checks, not a certification or penetration test.
+
+- WebApp: production build passed after dependency lockfile synchronization and payment verification hardening. The high/critical Bun dependency audit passed.
+- Native Android dependencies: clean locked install, Expo SDK compatibility check, TypeScript check, Android bundle export, and high/critical npm audit passed after updating Metro to 0.83.8 and applying the Expo CLI tar v8 compatibility shim.
+- Native Android APK: production Gradle build and clean-emulator install remain pending until the latest pipeline completes.
+- Web response headers: HSTS, nosniff, frame denial, referrer policy, cross-origin opener policy, and a restricted Permissions-Policy are configured. Current CSP only sets frame-ancestors, object-src, and base-uri; a complete report-only policy still requires a host inventory and browser testing.
+- PayChangu: server verification now checks the provider transaction reference against the requested tx_ref, verifies successful status, currency, integer amount, and a non-empty provider reference. Overpayments are logged for reconciliation; automated refunds are not implemented.
+- Supabase: recent hardening migrations are present in production migration history. Two private rate-limit tables still have RLS disabled. Direct table privileges for anon/authenticated were observed as revoked; the Supabase advisor warning remains open. Leaked-password protection is also reported disabled.
+
+## Open production decisions
+
+1. Enable leaked-password protection in Supabase Auth settings. This is a dashboard setting and has not been changed in this code-only pass.
+2. Decide whether to enable RLS on private.api_rate_limits and private.user_write_rate_limits. Proposed SQL for review:
+   ```sql
+   ALTER TABLE private.api_rate_limits ENABLE ROW LEVEL SECURITY;
+   ALTER TABLE private.user_write_rate_limits ENABLE ROW LEVEL SECURITY;
+   ```
+   The tables have no direct anon/authenticated table grants and are accessed through privileged server-side functions. Confirm the functions still work after any RLS change before closing the advisor finding. Do not add client policies unless a documented client use case exists.
+3. Complete a full CSP inventory and test report-only violations before enforcing a default-src policy.
+4. Reconcile the 55 stale pending Developer Pro payment sessions in the production database. Do not delete or rewrite them until provider references and business purpose are reconciled.
