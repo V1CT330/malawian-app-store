@@ -19,7 +19,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
-      - name: Regenerate lockfile after dependency removal
+      - name: Regenerate lockfile after security overrides
         run: bun install
       - name: Apply only compatible security fixes
         continue-on-error: true
