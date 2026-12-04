@@ -36,8 +36,8 @@ export const startPublisherCheckout = createServerFn({ method: "POST" })
       .maybeSingle();
 
     if (listingError || !listing) throw new Error("This listing was not found in your developer account.");
-    if (!["draft", "pending", "published", "rejected"].includes(listing.status)) {
-      throw new Error("Only active or reviewable listings can receive Publisher coverage.");
+    if (!["pending", "published"].includes(listing.status)) {
+      throw new Error("Submit this listing for review before paying for Publisher coverage.");
     }
 
     const { data: publication, error: publicationError } = await admin
