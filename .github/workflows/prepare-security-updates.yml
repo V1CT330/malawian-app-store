@@ -47,6 +47,9 @@ jobs:
       - name: Build the production WebApp
         run: bun run build
 
+      - name: Remove generated build output before Git operations
+        run: rm -rf .vercel/output
+
       - name: Commit build-verified dependency fixes
         run: |
           if git diff --quiet -- package.json bun.lock; then
