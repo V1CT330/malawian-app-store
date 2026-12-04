@@ -1,15 +1,29 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac, timingSafeEqual } from "crypto";
 
+const MAX_BODY_BYTES = 1024 * 1024;
+
 export const Route = createFileRoute("/api/public/payments/webhook")({
   server: {
     handlers: {
       POST: async ({ request }) => {
         const secret = process.env["PAYCHANGU_WEBHOOK_SECRET"];
         if (!secret) return new Response("Not configured", { status: 503 });
-        const body = await request.text();
+        const declaredLength = Number(request.headers.get("content-length") ?? "0");
+        if (declaredLength > MAX_BODY_BYTES) return new Response("Payload too large", { status: 413 });
+
+        let rawBytes: Uint8Array;
+        let body: string;
+        try {
+          rawBytes = new Uint8Array(await request.arrayBuffer());
+          if (rawBytes.byteLength > MAX_BODY_BYTES) return new Response("Payload too large", { status: 413 });
+          body = new TextDecoder("utf-8", { fatal: true }).decode(rawBytes);
+        } catch {
+          return new Response("Invalid payload encoding", { status: 400 });
+        }
+
         const sig = Buffer.from(request.headers.get("signature") ?? "");
-        const exp = Buffer.from(createHmac("sha256", secret).update(body).digest("hex"));
+        const exp = Buffer.from(createHmac("sha256", secret).update(rawBytes).digest("hex"));
         if (sig.length !== exp.length || !timingSafeEqual(sig, exp)) {
           return new Response("Invalid signature", { status: 401 });
         }
