@@ -30,8 +30,8 @@ export default defineTool({
     if (kind) request = request.eq("kind", kind);
     // Strip PostgREST filter grammar and wildcard characters before composing .or().
     const safeQuery = query
-      ?.replace(/[^\\p{L}\\p{N}\\s-]/gu, " ")
-      .replace(/\\s+/g, " ")
+      ?.replace(/[^\p{L}\p{N}\s-]/gu, " ")
+      .replace(/\s+/g, " ")
       .trim()
       .slice(0, 80);
     if (safeQuery) request = request.or(`name.ilike.%${safeQuery}%,tagline.ilike.%${safeQuery}%`);
