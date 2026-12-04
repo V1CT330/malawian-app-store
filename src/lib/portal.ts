@@ -102,10 +102,8 @@ export async function fetchReputation(developerId: string) {
 }
 
 export const SUBSCRIPTION_BENEFITS = [
-  "One published listing included",
-  "Additional published listings at MK1,000 per listing/month",
-  "Priority review queue",
   "Advanced analytics",
+  "Priority review queue",
   "AI publishing assistant",
   "Featured developer profile opportunities",
   "Beta testing tools",
