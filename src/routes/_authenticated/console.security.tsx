@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { useSession } from "@/hooks/useSession";
 import { supabase } from "@/integrations/supabase/client";
 import { clientContext } from "@/lib/store";
@@ -20,8 +19,7 @@ export const Route = createFileRoute("/_authenticated/console/security")({
       { title: "Account Security, Malawian App Store" },
       {
         name: "description",
-        content:
-          "Two factor authentication, backup codes, login history, active sessions and account recovery.",
+        content: "Account recovery information and sign in activity.",
       },
       { property: "og:title", content: "Account Security, Malawian App Store" },
       { property: "og:description", content: "Protect your developer account." },
@@ -33,8 +31,6 @@ export const Route = createFileRoute("/_authenticated/console/security")({
 });
 
 type Settings = {
-  two_factor_enabled: boolean;
-  backup_codes: string[] | null;
   recovery_email: string | null;
 };
 
@@ -43,16 +39,8 @@ type LoginEvent = {
   device: string | null;
   platform: string | null;
   country: string | null;
-  session_active: boolean;
   created_at: string;
 };
-
-function makeCodes() {
-  return Array.from(
-    { length: 8 },
-    () => Math.random().toString(36).slice(2, 6) + "N/A" + Math.random().toString(36).slice(2, 6),
-  );
-}
 
 function SecurityPage() {
   useRequireDeveloper();
@@ -66,7 +54,7 @@ function SecurityPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("security_settings")
-        .select("two_factor_enabled,backup_codes,recovery_email")
+        .select("user_id,recovery_email")
         .eq("user_id", userId!)
         .maybeSingle();
       if (error) throw error;
@@ -80,7 +68,7 @@ function SecurityPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("login_events")
-        .select("id,device,platform,country,session_active,created_at")
+        .select("id,device,platform,country,created_at")
         .eq("user_id", userId!)
         .order("created_at", { ascending: false })
         .limit(20);
@@ -89,7 +77,8 @@ function SecurityPage() {
     },
   });
 
-  // Record this sign-in once per session so login history and devices stay useful.
+  // Record this sign in once per browser session. This is activity history,
+  // not a trusted inventory of active authentication sessions.
   useEffect(() => {
     if (!userId) return;
     const key = `mas-login-logged-${userId}`;
@@ -103,143 +92,97 @@ function SecurityPage() {
         device: ctx.device,
         country: ctx.country,
         platform: navigator.platform || "web",
-        session_active: true,
       })
       .then(() => queryClient.invalidateQueries({ queryKey: ["login-events", userId] }));
   }, [userId, queryClient]);
 
-  const save = useMutation({
-    mutationFn: async (patch: {
-      two_factor_enabled?: boolean;
-      backup_codes?: string[];
-      recovery_email?: string | null;
-    }) => {
-      if (!userId) throw new Error("Sign in required");
+  const saveRecoveryEmail = useMutation({
+    mutationFn: async () => {
+      if (!userId) throw new Error("Sign in required.");
+      const email = (recovery ?? settings.data?.recovery_email ?? "").trim().toLowerCase();
+      if (email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+        throw new Error("Enter a valid recovery email address.");
+      }
       const { error } = await supabase
         .from("security_settings")
-        .upsert({ user_id: userId, ...patch }, { onConflict: "user_id" });
+        .upsert({ user_id: userId, recovery_email: email || null }, { onConflict: "user_id" });
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Security settings saved");
+      toast.success("Recovery email saved.");
       queryClient.invalidateQueries({ queryKey: ["security", userId] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (error: Error) => toast.error(error.message),
   });
-
-  const endSession = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("login_events")
-        .update({ session_active: false })
-        .eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success("Session signed out");
-      queryClient.invalidateQueries({ queryKey: ["login-events", userId] });
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  const twoFactor = settings.data?.two_factor_enabled ?? false;
-  const codes = settings.data?.backup_codes ?? [];
 
   return (
     <ConsoleShell title="Security">
       <h1 className="font-display text-2xl font-bold">Security</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Keep your developer account and products protected.
+        Manage account recovery information and review recorded sign ins.
       </p>
 
       <section className="surface-card p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h2 className="font-display text-base font-semibold">Two factor authentication</h2>
-            <p className="text-sm text-muted-foreground">
-              Require a second step with your recovery email when signing in on a new device.
-            </p>
-          </div>
-          <Switch
-            checked={twoFactor}
-            onCheckedChange={(checked) => save.mutate({ two_factor_enabled: checked })}
-            aria-label="Two factor authentication"
-          />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-base font-semibold">Multi factor authentication</h2>
+          <Badge variant="secondary">Not enabled</Badge>
         </div>
-      </section>
-
-      <section className="surface-card mt-4 p-4">
-        <h2 className="font-display text-base font-semibold">Backup codes</h2>
-        <p className="text-sm text-muted-foreground">
-          Store these safely. Each code can be used once.
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          MAS does not currently enforce an additional authentication factor during sign in.
+          The previous controls were placeholders, not active protection. Do not rely on them
+          as a second factor. Proper authenticator enrollment and verification must be added
+          before this status can change.
         </p>
-        {codes.length > 0 && (
-          <div className="mt-3 grid grid-cols-2 gap-2 font-mono text-sm sm:grid-cols-4">
-            {codes.map((c) => (
-              <span key={c} className="rounded-lg bg-secondary px-2 py-1 text-center">
-                {c}
-              </span>
-            ))}
-          </div>
-        )}
-        <Button
-          className="mt-3"
-          size="sm"
-          variant="outline"
-          onClick={() => save.mutate({ backup_codes: makeCodes() })}
-        >
-          {codes.length ? "Regenerate codes" : "Generate codes"}
-        </Button>
       </section>
 
       <section className="surface-card mt-4 p-4">
         <h2 className="font-display text-base font-semibold">Account recovery</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Add an email address that can be used for account recovery when the recovery workflow is enabled.
+        </p>
         <Label htmlFor="recovery" className="mt-3 block">
           Recovery email
         </Label>
         <Input
           id="recovery"
+          type="email"
+          autoComplete="email"
+          maxLength={254}
           value={recovery ?? settings.data?.recovery_email ?? ""}
-          maxLength={255}
-          onChange={(e) => setRecovery(e.target.value)}
+          onChange={(event) => setRecovery(event.target.value)}
           placeholder="backup@example.mw"
         />
         <Button
           className="mt-3"
-          size="sm"
-          onClick={() => save.mutate({ recovery_email: (recovery ?? "").trim() || null })}
+          disabled={saveRecoveryEmail.isPending}
+          onClick={() => saveRecoveryEmail.mutate()}
         >
           Save recovery email
         </Button>
       </section>
 
       <section className="surface-card mt-4 p-4">
-        <h2 className="mb-3 font-display text-base font-semibold">Login history and devices</h2>
+        <h2 className="mb-3 font-display text-base font-semibold">Recorded sign in activity</h2>
+        <p className="mb-3 text-sm text-muted-foreground">
+          These records help you review recent activity. They do not prove that a session is
+          currently active and cannot remotely revoke a device session.
+        </p>
         {events.data?.length ? (
           <ul className="space-y-3">
-            {events.data.map((e) => (
+            {events.data.map((event) => (
               <li
-                key={e.id}
+                key={event.id}
                 className="flex flex-wrap items-center gap-2 border-b border-border pb-3 last:border-0 last:pb-0"
               >
                 <div className="mr-auto">
                   <p className="text-sm font-medium capitalize">
-                    {e.device ?? "Unknown device"} · {e.platform ?? "web"}
+                    {event.device ?? "Unknown device"} · {event.platform ?? "web"}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {e.country ?? "Unknown"} · {new Date(e.created_at).toLocaleString()}
+                    {event.country ?? "Unknown"} · {new Date(event.created_at).toLocaleString()}
                   </p>
                 </div>
-                {e.session_active ? (
-                  <>
-                    <Badge>Active</Badge>
-                    <Button size="sm" variant="outline" onClick={() => endSession.mutate(e.id)}>
-                      Sign out
-                    </Button>
-                  </>
-                ) : (
-                  <Badge variant="secondary">Ended</Badge>
-                )}
+                <Badge variant="secondary">Sign in recorded</Badge>
               </li>
             ))}
           </ul>
