@@ -97,6 +97,13 @@ Do not claim revenue until real payments are settled and reconciled.
 - [ ] Build a data room containing corporate documents, product demo, architecture, security evidence, traction exports, financial model, and fundraising use of funds.
 - [ ] Keep every investor claim traceable to a source document or metric.
 
+## Verified technical evidence snapshot (2026-12-04)
+
+- Web production build: PASS on commit `bf2932a574e8db311b179a5aca3ee8ba5231ce24` (GitHub Actions run [47367962202](https://github.com/V1CT330/malawian-app-store/actions/runs/47367962202)).
+- High/critical Bun dependency audit: PASS; no high or critical vulnerabilities found across 584 checked packages; two findings below the configured threshold remain to be triaged (run [47367962218](https://github.com/V1CT330/malawian-app-store/actions/runs/47367962218)).
+- Native Android release APK: FAIL at the optimized Gradle release build step on commit `273b3095652c8acbfaea490819edb9be4f2f8712`. APK signature verification, emulator installation, launch test, and artifact upload were skipped. Failure cause is not yet verified.
+- Production database baseline is recorded below, but the figures are raw aggregates and are not evidence of product-market fit or publisher subscription revenue.
+
 ## Investor metrics snapshot
 
 Update monthly. Leave values blank until measured from reliable sources.
