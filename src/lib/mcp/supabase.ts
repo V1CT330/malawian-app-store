@@ -51,11 +51,18 @@ function supabasePublishableKey(): string {
 }
 
 /** Forwards the verified bearer token so RLS runs as the signed-in user. */
-export function supabaseForUser(ctx: ToolContext) {
+export async function supabaseForUser(ctx: ToolContext) {
   const token = ctx.getToken();
   if (!token) throw new Error("supabaseForUser requires a verified OAuth token");
-  return createClient(supabaseProjectUrl(), supabasePublishableKey(), {
+
+  const client = createClient(supabaseProjectUrl(), supabasePublishableKey(), {
     global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
+
+  const { data: allowed, error } = await client.rpc("consume_api_rate_limit");
+  if (error) throw new Error("MCP request protection is temporarily unavailable.");
+  if (allowed !== true) throw new Error("Too many requests. Try again in one minute.");
+
+  return client;
 }
