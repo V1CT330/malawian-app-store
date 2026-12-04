@@ -18,7 +18,7 @@ export default defineTool({
     if (!ctx.isAuthenticated()) {
       return { content: [{ type: "text", text: "Not authenticated" }], isError: true };
     }
-    let request = supabaseForUser(ctx)
+    let request = (await supabaseForUser(ctx))
       .from("listings")
       .select(
         "id,slug,name,tagline,category,kind,status,rejection_reason,downloads,rating_avg,rating_count,updated_at",
