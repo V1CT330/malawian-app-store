@@ -1,0 +1,46 @@
+name: Prepare compatible dependency security updates
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/prepare-security-updates.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install current locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Apply only compatible security fixes
+        run: bun audit fix
+      - name: Install the updated lockfile
+        run: bun install --frozen-lockfile
+      - name: Build with updated dependencies
+        id: build
+        continue-on-error: true
+        run: bun run build
+      - name: Capture remaining vulnerability report
+        if: always()
+        continue-on-error: true
+        run: bun audit --json > audit-after.json
+      - name: Upload reviewed dependency changes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mas-web-security-update-candidate
+          path: |
+            package.json
+            bun.lock
+            audit-after.json
+          if-no-files-found: error
+          retention-days: 3
