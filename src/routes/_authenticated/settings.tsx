@@ -16,7 +16,6 @@ import {
   UsersRound,
 } from "lucide-react";
 import { useRef, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
 import { AppShell } from "@/components/AppShell";
@@ -29,8 +28,6 @@ import { useIsAdmin, useMode, useProfile, useSignedUrl } from "@/hooks/useSessio
 import { ACCENT_PRESETS, useTheme } from "@/hooks/useTheme";
 import { supabase } from "@/integrations/supabase/client";
 import { formatMwk, uploadAsset } from "@/lib/store";
-import { hasProAccess } from "@/lib/pro-access";
-import { startDeveloperTrial } from "@/lib/subscription.functions";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -164,7 +161,6 @@ function SettingsPage({ section = "overview" }: { section?: "overview" | "profil
     onError: (error: Error) => toast.error(error.message || "Could not upload cover picture"),
   });
 
-  const beginDeveloperTrial = useServerFn(startDeveloperTrial);
 
   const setMode = useMutation({
     onMutate: async (variables: { next: "developer" | "user"; acceptTerms?: boolean }) => {
@@ -220,13 +216,6 @@ function SettingsPage({ section = "overview" }: { section?: "overview" | "profil
         .eq("id", userId!);
       if (error) throw error;
 
-      // Trial provisioning must not delay entry into the Developer Console.
-      if (next === "developer") {
-        void beginDeveloperTrial().catch((error: unknown) => {
-          console.error("Developer trial provisioning failed:", error);
-          toast.error("Developer Mode is active, but trial setup needs attention.");
-        });
-      }
       return next;
     },
     onSuccess: (next) => {
