@@ -415,7 +415,7 @@ function AnalyticsPage() {
       <ConsoleShell title="Analytics">
         <section className="surface-card border border-destructive/40 p-5">
           <h1 className="font-display text-xl font-semibold">Membership status unavailable</h1>
-          <p className="mt-2 text-sm text-muted-foreground">We couldn't confirm your Developer Pro status. Retry before opening advanced analytics.</p>
+          <p className="mt-2 text-sm text-muted-foreground">We couldn't confirm your existing premium access. Retry before opening advanced analytics.</p>
           <Button className="mt-4" variant="outline" onClick={() => void subscription.refetch()}>Retry</Button>
         </section>
       </ConsoleShell>
@@ -426,14 +426,14 @@ function AnalyticsPage() {
     return (
       <ConsoleShell title="Advanced Analytics">
         <section className="surface-card max-w-2xl border border-border p-6">
-          <Badge variant="outline">Developer Pro feature</Badge>
+          <Badge variant="outline">Planned premium feature</Badge>
           <h1 className="mt-3 font-display text-2xl font-bold">Unlock advanced analytics</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Track product views, installs, conversion, audience trends and export reports with Developer Pro.
+            Advanced analytics is postponed until MAS is ready to launch its premium tools. It is not required for basic publishing.
           </p>
-          <p className="mt-4 font-display text-xl font-semibold">MK5,000 per month</p>
+          
           <Button asChild className="mt-4">
-            <Link to="/console/subscription">View Developer Pro</Link>
+            <Link to="/console/subscription">View premium tools status</Link>
           </Button>
         </section>
       </ConsoleShell>
