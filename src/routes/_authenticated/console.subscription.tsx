@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
 import { ConsoleShell } from "@/components/console/ConsoleShell";
@@ -9,35 +9,22 @@ import { Button } from "@/components/ui/button";
 import { useProfile } from "@/hooks/useSession";
 import { useRequireDeveloper } from "@/hooks/useRequireDeveloper";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  CORE_MESSAGE,
-  CORE_SUPPORT,
-  PRO_BENEFITS,
-  PRO_CHECKLIST,
-  PRO_NAME,
-  PRO_MONTHLY_PRICE_MWK,
-  PRO_TAGLINE,
-  WHY_PRO,
-  WHY_PRO_CLOSING,
-} from "@/lib/pro";
-import { formatMwk } from "@/lib/store";
+import { PRO_BENEFITS, PRO_NAME, PRO_TAGLINE } from "@/lib/pro";
 import { hasProAccess } from "@/lib/pro-access";
-import { cancelProSubscription, startProCheckout } from "@/lib/payments.functions";
-import { useServerFn } from "@tanstack/react-start";
+import { cancelProSubscription } from "@/lib/payments.functions";
 
 export const Route = createFileRoute("/_authenticated/console/subscription")({
   head: () => ({
     meta: [
-      { title: "Developer Mode · Malawian App Store" },
+      { title: "Premium developer tools · Malawian App Store" },
       {
         name: "description",
-        content:
-          "Optional Developer Pro at MK5,000/month, including one published listing and advanced developer tools.",
+        content: "Premium developer tools are planned for a future MAS release.",
       },
-      { property: "og:title", content: "Developer Pro · Malawian App Store" },
+      { property: "og:title", content: "Premium developer tools · Malawian App Store" },
       {
         property: "og:description",
-        content: "The professional toolkit for developers building Malawi's digital future.",
+        content: "Developer Pro is postponed while MAS completes launch readiness.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -57,7 +44,7 @@ function ProPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("subscriptions")
-        .select("*")
+        .select("plan,status,current_period_end")
         .eq("user_id", userId!)
         .maybeSingle();
       if (error) throw error;
@@ -65,113 +52,71 @@ function ProPage() {
     },
   });
 
-  const status = subscription.data?.status;
   const hasAccess = hasProAccess(subscription.data);
-  const trialing = status === "trialing";
-  const cancelled = status === "cancelled";
-  const startCheckout = useServerFn(startProCheckout);
   const cancelSubscription = useServerFn(cancelProSubscription);
-
-  const activate = useMutation({
-    mutationFn: () => startCheckout(),
-    onSuccess: (session) => {
-      // PayChangu hosts the payment form; the return route verifies payment server-side.
-      window.location.href = session.checkoutUrl;
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
   const cancel = useMutation({
     mutationFn: () => cancelSubscription(),
-    onSuccess: () => {
-      toast.success("Plan cancelled. Access continues until the paid period ends.");
-      queryClient.invalidateQueries({ queryKey: ["subscription", userId] });
+    onSuccess: async () => {
+      toast.success("Existing Developer Pro access will remain until its recorded expiry date.");
+      await queryClient.invalidateQueries({ queryKey: ["subscription", userId] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (error: Error) => toast.error(error.message),
   });
 
-  return (
-    <ConsoleShell title="Subscription">
-      <h1 className="font-display text-2xl font-bold">{PRO_NAME}</h1>
-      <p className="text-sm text-muted-foreground">{PRO_TAGLINE}</p>
-      <p className="mt-2 text-sm text-muted-foreground">Developer accounts remain free. Developer Pro is optional at MK5,000 per month and includes one published listing. Additional published listings cost MK1,000 each per month. New developers may start with a one-time 90-day Pro trial. No automatic renewal.</p>
+  const status = subscription.data?.status;
+  const periodEnd = subscription.data?.current_period_end
+    ? new Date(subscription.data.current_period_end).toLocaleDateString()
+    : null;
 
-      <section className="surface-card console-feature-card p-5 text-center">
-        <p className="font-display text-3xl font-bold">{formatMwk(PRO_MONTHLY_PRICE_MWK)}</p>
-        <p className="text-sm text-muted-foreground">per month</p>
+  return (
+    <ConsoleShell title="Premium developer tools">
+      <section className="surface-card p-5">
+        <h1 className="font-display text-2xl font-bold">{PRO_NAME}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{PRO_TAGLINE}</p>
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">
+          Developer Pro is postponed. MAS is prioritising secure publishing, reliable payments, developer support and platform stability before introducing a paid premium tier. There is no new Pro checkout and no new Pro trial.
+        </p>
         {hasAccess ? (
-          <>
-            <Badge className="mt-3">{trialing ? "Free trial" : cancelled ? "Cancelled" : "Active"}</Badge>
-            <p className="mt-2 text-xs text-muted-foreground">
-              {cancelled ? "Access ends" : "Paid access ends"}{" "}
-              {subscription.data?.current_period_end
-                ? new Date(subscription.data.current_period_end).toLocaleDateString()
-                : "monthly"}
-            </p>
-            {!cancelled && !trialing && (
+          <div className="mt-4 rounded-xl border border-border p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge>Existing access</Badge>
+              <span className="text-sm font-medium">
+                {status === "trialing" ? "Legacy trial" : status === "cancelled" ? "Cancelled, access retained" : "Active"}
+              </span>
+            </div>
+            {periodEnd ? <p className="mt-2 text-sm text-muted-foreground">Access ends {periodEnd}.</p> : null}
+            {status === "active" ? (
               <Button
+                className="mt-3"
                 size="sm"
                 variant="outline"
-                className="mt-3"
                 disabled={cancel.isPending}
                 onClick={() => cancel.mutate()}
               >
-                {cancel.isPending ? "Cancelling…" : "Cancel plan"}
+                {cancel.isPending ? "Cancelling…" : "Cancel existing subscription"}
               </Button>
-            )}
-          </>
+            ) : null}
+          </div>
         ) : (
-          <>
-            <Button
-              className="mt-4 w-full"
-              disabled={activate.isPending}
-              onClick={() => activate.mutate()}
-            >
-              {activate.isPending ? "Preparing secure checkout…" : `Pay monthly · ${PRO_NAME}`}
-            </Button>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Your payment is processed securely by PayChangu for one month. There is no automatic renewal.
-            </p>
-          </>
+          <p className="mt-4 text-sm text-muted-foreground">
+            No active legacy Pro entitlement is attached to this account.
+          </p>
         )}
-        <ul className="mt-4 space-y-2 text-left">
-          {PRO_CHECKLIST.map((c) => (
-            <li key={c} className="flex items-start gap-2 text-sm">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-green" />
-              <span>{c}</span>
+      </section>
+
+      <section className="surface-card mt-4 p-5">
+        <h2 className="font-display text-lg font-semibold">Planned premium features</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          These features remain reserved for a future release. They are not required for Developer Mode or basic publishing.
+        </p>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+          {PRO_BENEFITS.map((benefit) => (
+            <li key={benefit.title} className="rounded-xl border border-border p-3">
+              <p className="text-sm font-semibold">{benefit.title}</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">{benefit.detail}</p>
             </li>
           ))}
         </ul>
-      </section>
-
-      <section className="surface-card mt-4 p-4">
-        <h2 className="font-display text-base font-semibold">What you get</h2>
-        <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-          {PRO_BENEFITS.map((b) => (
-            <li key={b.title} className="rounded-xl border border-border p-3">
-              <p className="text-sm font-semibold">{b.title}</p>
-              <p className="text-xs text-muted-foreground">{b.detail}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="surface-card mt-4 p-4">
-        <h2 className="font-display text-base font-semibold">Why Developer Pro</h2>
-        <ul className="mt-3 space-y-3">
-          {WHY_PRO.map((w) => (
-            <li key={w.title}>
-              <p className="text-sm font-semibold">{w.title}</p>
-              <p className="text-sm text-muted-foreground">{w.detail}</p>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-sm font-medium">{WHY_PRO_CLOSING}</p>
-      </section>
-
-      <section className="surface-card mt-4 p-4 text-center">
-        <p className="font-display text-base font-semibold">{CORE_MESSAGE}</p>
-        <p className="text-sm text-muted-foreground">{CORE_SUPPORT}</p>
       </section>
     </ConsoleShell>
   );
