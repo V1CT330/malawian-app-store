@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
-export const DEVELOPER_TERMS_VERSION = "2026-11-23";
+export const DEVELOPER_TERMS_VERSION = "2026-12-04";
 
 const TERMS = [
   {
