@@ -1,0 +1,134 @@
+# MAS Investor Readiness Register
+
+Last reviewed: 2026-12-04
+Owner: Wealth Grid
+Product: Malawian App Store (MAS)
+
+## Purpose
+
+Convert investor feedback into verifiable product, market, commercial, operational, and governance evidence. This register is an execution control, not a claim that any target has been achieved.
+
+## Current investment gap
+
+Launch Africa Ventures acknowledged the mission and problem understanding but declined at the current pre-MVP, pre-revenue stage because market validation was not yet demonstrated. The next application should be based on measured traction rather than a revised narrative alone.
+
+## Evidence rules
+
+- Never report registrations as active developers without a defined activity test.
+- Never report submitted listings as published listings.
+- Never report initiated checkouts as revenue. Count revenue only after provider-confirmed successful settlement and reconciliation.
+- Separate monthly recurring revenue, annual contract value, gross transaction value, refunds, fees, and net receipts.
+- Record the measurement period, source, extraction date, and owner for every metric.
+- Mark unavailable metrics as not yet measured. Do not estimate them as actuals.
+- Separate WebApp and Android usage, and report combined figures only after deduplication.
+- Do not claim security certification, legal compliance, or a successful audit without independent evidence.
+
+## Workstreams and acceptance criteria
+
+### 1. Product reliability
+
+- [ ] Web production build succeeds from a clean locked dependency install.
+- [ ] Android production APK builds and installs on supported Android devices.
+- [ ] Core user journey tested end to end: sign up, sign in, browse, view listing, and download/open the product.
+- [ ] Core developer journey tested end to end: register, complete verification, submit listing, pay where required, pass review, publish, and manage the listing.
+- [ ] Errors, empty states, loading states, and support/reporting paths are usable.
+- [ ] Web and Android parity matrix documented; differences are intentional and disclosed.
+
+Evidence: CI run links, build artifact/version, device test records, test date, tester, and defects closed.
+
+### 2. Security and trust
+
+- [ ] Authentication and authorization reviewed on server routes and database policies.
+- [ ] Supabase RLS policies tested using anonymous, ordinary-user, developer, and admin roles.
+- [ ] Payment status can only be changed after server-side provider verification.
+- [ ] PayChangu webhook signature, idempotency, replay handling, and settlement reconciliation tested.
+- [ ] Didit webhook signature, timestamp tolerance, idempotency, and KYC state mapping tested.
+- [ ] Upload type, size, ownership, and access restrictions tested.
+- [ ] Security headers reviewed against actual OAuth, payment, identity, and media dependencies.
+- [ ] Dependency and secret scans pass; findings are triaged and documented.
+- [ ] Independent penetration test or qualified security review completed before broad public launch.
+- [ ] Incident response, backup, restore, and account recovery procedures exercised.
+
+Evidence: dated test reports, CI runs, migration status, security review, remediation log, and restore exercise. A migration file in Git is not proof that it has been applied to production.
+
+### 3. Market validation
+
+- [ ] Interview at least 20 target Malawian developers or digital product publishers.
+- [ ] Record the problem, current distribution channels, publishing barriers, willingness to publish, and willingness to pay.
+- [ ] Recruit at least 10 pilot developers who consent to a real pilot.
+- [ ] Obtain at least 5 real listings that pass review and are published.
+- [ ] Track listing quality, time to publish, failed submissions, and developer support requests.
+- [ ] Run a user discovery pilot and measure real product discovery and download/open intent.
+- [ ] Document competitor alternatives and why developers/users would switch.
+
+These are proposed validation gates, not current traction claims. Revise them only when the evidence justifies it.
+
+### 4. Commercial validation
+
+Proposed published-listing pricing: MK1,000 per listing per month or MK12,000 per listing per year. Developer accounts are free. Pro and premium features are postponed.
+
+- [ ] Conduct price interviews and test actual willingness to pay.
+- [ ] Verify checkout amount, currency, billing period, listing association, and payment reference.
+- [ ] Confirm publication period begins only after successful publication, according to the published terms.
+- [ ] Verify rejected and withdrawn submissions do not incorrectly start a paid publishing period.
+- [ ] Reconcile provider transactions, refunds, fees, and net settlements.
+- [ ] Measure paid conversion, renewal, cancellation, refunds, and revenue concentration.
+- [ ] Prepare a 12-month operating model with assumptions clearly separated from actuals.
+
+Do not claim revenue until real payments are settled and reconciled.
+
+### 5. Retention and growth
+
+- [ ] Define active developer: a verified developer who performed a meaningful action in the measurement period.
+- [ ] Define active user: a unique user who meaningfully browsed, viewed, or opened a listing in the measurement period.
+- [ ] Track weekly and monthly active developers and users.
+- [ ] Track developer activation, listing publication conversion, repeat publishing, renewal, and churn.
+- [ ] Track user return rate and listing engagement.
+- [ ] Report acquisition channels and cost only when source and spend are measurable.
+- [ ] Collect permissioned testimonials and case studies.
+
+### 6. Governance and fundraising
+
+- [ ] Confirm company registration, ownership, founder details, and intellectual-property ownership records.
+- [ ] Maintain cap table and founder vesting/ownership records where applicable.
+- [ ] Maintain contracts, privacy notice, terms, refund policy, content/takedown policy, and developer agreement.
+- [ ] Review Malawi data protection, consumer, electronic transaction, tax, and payment obligations with qualified local counsel.
+- [ ] Prepare a monthly management account and cash runway report.
+- [ ] Build a data room containing corporate documents, product demo, architecture, security evidence, traction exports, financial model, and fundraising use of funds.
+- [ ] Keep every investor claim traceable to a source document or metric.
+
+## Investor metrics snapshot
+
+Update monthly. Leave values blank until measured from reliable sources.
+
+| Metric | Current value | Period | Evidence/source |
+|---|---:|---|---|
+| Registered developers | Not yet measured | | |
+| Verified developers | Not yet measured | | |
+| Monthly active developers | Not yet measured | | |
+| Published apps/websites | Not yet measured | | |
+| Active published listings | Not yet measured | | |
+| Monthly active users | Not yet measured | | |
+| Listing views | Not yet measured | | |
+| Downloads/opens | Not yet measured | | |
+| Paying published listings | Not yet measured | | |
+| Gross receipts | Not yet measured | | |
+| Refunds and payment fees | Not yet measured | | |
+| Net settled revenue | Not yet measured | | |
+| Monthly renewal rate | Not yet measured | | |
+| Developer retention | Not yet measured | | |
+| User retention | Not yet measured | | |
+
+## Release gates
+
+Do not describe MAS as investor-ready merely because the checklist exists.
+
+1. Technical readiness: clean builds, tested critical journeys, no unresolved critical security issues.
+2. Pilot readiness: support process, policies, privacy disclosures, verified payment and KYC flows.
+3. Market evidence: active developers, published listings, active users, repeated use, and documented feedback.
+4. Commercial evidence: settled payments, reconciled revenue, pricing validation, and renewal evidence.
+5. Fundraising readiness: consistent metrics, financial model, data room, and a clear use-of-funds plan.
+
+## Decision log
+
+Record date, decision, evidence, owner, risk, and rollback plan for material product or commercial changes.
