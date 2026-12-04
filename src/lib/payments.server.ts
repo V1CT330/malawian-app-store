@@ -72,12 +72,13 @@ export async function verifyPaychanguPayment(txRef: string) {
     headers: { Authorization: `Bearer ${secretKey()}`, Accept: "application/json" },
   });
   const json = (await res.json().catch(() => null)) as {
-    data?: { status?: string; amount?: number | string; currency?: string; reference?: string };
+    data?: { tx_ref?: string; status?: string; amount?: number | string; currency?: string; reference?: string };
   } | null;
   const d = json?.data;
   return {
     paid: res.ok && d?.status === "success",
-    amount: Number(d?.amount ?? 0),
+    txRef: d?.tx_ref ?? "",
+    amount: Number(d?.amount ?? Number.NaN),
     currency: d?.currency ?? "",
     reference: d?.reference ?? null,
   };
@@ -98,8 +99,27 @@ export async function settlePayment(txRef: string) {
   if (session.status !== "pending") return { ok: false, reason: "not_pending" as const };
 
   const verified = await verifyPaychanguPayment(txRef);
-  if (!verified.paid || verified.currency !== "MWK" || verified.amount < session.amount_mwk) {
+  if (
+    !verified.paid ||
+    verified.txRef !== txRef ||
+    session.currency !== "MWK" ||
+    verified.currency !== session.currency ||
+    !Number.isSafeInteger(session.amount_mwk) ||
+    !Number.isSafeInteger(verified.amount) ||
+    verified.amount < session.amount_mwk ||
+    typeof verified.reference !== "string" ||
+    verified.reference.trim().length === 0
+  ) {
     return { ok: false, reason: "unpaid" as const };
+  }
+
+  if (verified.amount > session.amount_mwk) {
+    console.error("[PayChangu] Overpayment requires reconciliation", {
+      txRef,
+      expectedAmountMwk: session.amount_mwk,
+      verifiedAmountMwk: verified.amount,
+      excessAmountMwk: verified.amount - session.amount_mwk,
+    });
   }
 
   const { data: settlement, error: settlementError } = await (supabaseAdmin as any).rpc(
