@@ -54,7 +54,7 @@ function ConsoleSettingsPage() {
 
         <SectionCard title="Subscription">
           <p className="text-sm text-muted-foreground">
-            Developer Pro is MK5,000 per month and unlocks priority review and advanced tools.
+            Developer Pro is postponed. Premium tools will be introduced only after MAS is ready. Publishing is billed separately at MK1,000 per month or MK12,000 per year for each published app or website.
           </p>
           <Button asChild size="sm" variant="outline" className="mt-3">
             <Link to="/console/subscription">Manage subscription</Link>
