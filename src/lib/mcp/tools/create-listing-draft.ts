@@ -21,12 +21,19 @@ export default defineTool({
     name: z.string().trim().min(2).max(80).describe("App or website name."),
     tagline: z.string().trim().max(140).optional().describe("Short one-line pitch."),
     description: z.string().trim().max(4000).optional().describe("Full listing description."),
-    category: z.string().trim().min(2).describe("Category, e.g. Education, Finance, Tools."),
+    category: z.string().trim().min(2).max(60).describe("Category, e.g. Education, Finance, Tools."),
     kind: z.enum(["app", "website"]).describe("Whether this listing is an app or a website."),
     website_url: z
       .string()
       .trim()
       .url()
+      .refine((value) => {
+        try {
+          return ["http:", "https:"].includes(new URL(value).protocol);
+        } catch {
+          return false;
+        }
+      }, "Website URL must use HTTP or HTTPS.")
       .optional()
       .describe("Website URL, required for website listings."),
   },
@@ -40,7 +47,10 @@ export default defineTool({
     if (!ctx.isAuthenticated()) {
       return { content: [{ type: "text", text: "Not authenticated" }], isError: true };
     }
-    const slug = `${slugify(name)}-${Math.random().toString(36).slice(2, 6)}`;
+    if (kind === "website" && !website_url) {
+      return { content: [{ type: "text", text: "A website URL is required for website listings." }], isError: true };
+    }
+    const slug = `${slugify(name)}-${crypto.randomUUID().slice(0, 8)}`;
     const { data, error } = await supabaseForUser(ctx)
       .from("listings")
       .insert({
