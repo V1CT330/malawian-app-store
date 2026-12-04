@@ -17,7 +17,7 @@ export default defineTool({
     if (!ctx.isAuthenticated()) {
       return { content: [{ type: "text", text: "Not authenticated" }], isError: true };
     }
-    let request = supabaseForUser(ctx)
+    let request = (await supabaseForUser(ctx))
       .from("notifications")
       .select("id,title,body,read,created_at")
       .eq("user_id", ctx.getUserId()!)
