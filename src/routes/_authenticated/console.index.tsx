@@ -234,8 +234,8 @@ function ConsoleDashboard() {
             </div>
 
             <div className="dashboard-panel">
-              <div className="flex items-center justify-between gap-2"><div><p className="dashboard-eyebrow">OPTIONAL PLAN</p><h3 className="mt-1 text-lg font-semibold tracking-tight">Developer Mode</h3></div><Badge variant={subscribed ? "default" : "outline"} className="rounded-full">{subscribed ? "Active" : "Optional"}</Badge></div>
-              <p className="mt-3 text-sm leading-6 text-muted-foreground">{subscribed ? `Your legacy Developer Pro access remains active until ${subscriptionQuery.data?.current_period_end?.slice(0, 10) ?? "the recorded end date"}.` : "Developer accounts are free. Each published app or website costs MK1,000/month or MK12,000/year. Developer Pro is postponed."}</p>
+              <div className="flex items-center justify-between gap-2"><div><p className="dashboard-eyebrow">PREMIUM TOOLS</p><h3 className="mt-1 text-lg font-semibold tracking-tight">Developer Pro</h3></div><Badge variant={subscribed ? "default" : "outline"} className="rounded-full">{subscribed ? "Legacy access" : "Postponed"}</Badge></div>
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">{subscribed ? `Your legacy Developer Pro access remains active until ${subscriptionQuery.data?.current_period_end?.slice(0, 10) ?? "the recorded end date"}.` : "Developer Mode is free. Each published app or website costs MK1,000/month or MK12,000/year. Developer Pro is postponed."}</p>
               <Button asChild size="sm" variant={subscribed ? "outline" : "default"} className="mt-4 w-full rounded-full"><Link to="/console/subscription">{subscribed ? "Manage legacy access" : "Premium tools status"}</Link></Button>
             </div>
           </div>
