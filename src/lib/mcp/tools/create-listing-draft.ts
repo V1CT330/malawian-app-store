@@ -51,7 +51,8 @@ export default defineTool({
       return { content: [{ type: "text", text: "A website URL is required for website listings." }], isError: true };
     }
     const slug = `${slugify(name)}-${crypto.randomUUID().slice(0, 8)}`;
-    const { data, error } = await supabaseForUser(ctx)
+    const supabase = await supabaseForUser(ctx);
+    const { data, error } = await supabase
       .from("listings")
       .insert({
         developer_id: ctx.getUserId()!,
