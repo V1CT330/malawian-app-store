@@ -427,7 +427,7 @@ function AnalyticsPage() {
       <ConsoleShell title="Advanced Analytics">
         <section className="surface-card max-w-2xl border border-border p-6">
           <Badge variant="outline">Planned premium feature</Badge>
-          <h1 className="mt-3 font-display text-2xl font-bold">Unlock advanced analytics</h1>
+          <h1 className="mt-3 font-display text-2xl font-bold">Advanced analytics is not available yet</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Advanced analytics is postponed until MAS is ready to launch its premium tools. It is not required for basic publishing.
           </p>
