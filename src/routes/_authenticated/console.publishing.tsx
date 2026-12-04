@@ -14,8 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { readinessScore } from "@/lib/console";
 import { useMyListings } from "@/lib/console.queries";
 import { kindLabel } from "@/lib/portal";
-import { hasProAccess } from "@/lib/pro-access";
-import { PUBLISHER_MONTHLY_PRICE_MWK } from "@/lib/monetization";
+import { PUBLISHER_ANNUAL_PRICE_MWK, PUBLISHER_MONTHLY_PRICE_MWK } from "@/lib/monetization";
 import { startPublisherCheckout } from "@/lib/payments.functions";
 
 export const Route = createFileRoute("/_authenticated/console/publishing")({
@@ -47,6 +46,7 @@ type PublicationEntitlement = {
   status: string;
   current_period_end: string | null;
   is_grace_period: boolean;
+  billing_interval: "monthly" | "annual";
 };
 
 function PublishingPage() {
@@ -56,27 +56,13 @@ function PublishingPage() {
   const listingsQuery = useMyListings(userId);
   const listings = listingsQuery.data ?? [];
 
-  const subscriptionQuery = useQuery({
-    queryKey: ["subscription", userId],
-    enabled: Boolean(userId),
-    queryFn: async () => {
-      const { data, error } = await (supabase as any)
-        .from("subscriptions")
-        .select("plan,status,current_period_end,included_listing_id")
-        .eq("user_id", userId!)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
-
   const publicationQuery = useQuery({
     queryKey: ["listing-publication-subscriptions", userId],
     enabled: Boolean(userId),
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("listing_publication_subscriptions")
-        .select("listing_id,status,current_period_end,is_grace_period")
+        .select("listing_id,status,current_period_end,is_grace_period,billing_interval")
         .eq("developer_id", userId!);
       if (error) throw error;
       return (data ?? []) as PublicationEntitlement[];
@@ -85,28 +71,22 @@ function PublishingPage() {
 
   const startCheckout = useServerFn(startPublisherCheckout);
   const checkout = useMutation({
-    mutationFn: (listingId: string) => startCheckout({ data: { listingId } }),
+    mutationFn: (variables: { listingId: string; billingInterval: "monthly" | "annual" }) => startCheckout({ data: variables }),
     onSuccess: async (result) => {
       if ("checkoutUrl" in result && result.checkoutUrl) {
         window.location.href = result.checkoutUrl;
         return;
       }
-      if ("included" in result && result.included) toast.success("Your Developer Pro plan covers this listing.");
-      else if ("pendingPublication" in result && result.pendingPublication) toast.success("Payment received. Your 30-day publishing period starts when the listing goes live.");
+      if ("pendingPublication" in result && result.pendingPublication) toast.success("Payment received. Your publishing period starts when the listing goes live.");
       else if ("pendingCheckout" in result && result.pendingCheckout) toast.message("A Publisher checkout is already being prepared. Refresh in a moment.");
       else toast.success("This listing already has active publishing coverage.");
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["subscription", userId] }),
-        queryClient.invalidateQueries({ queryKey: ["listing-publication-subscriptions", userId] }),
-      ]);
+      await queryClient.invalidateQueries({ queryKey: ["listing-publication-subscriptions", userId] });
     },
     onError: (error: Error) => toast.error(error.message),
   });
 
-  const proActive = hasProAccess(subscriptionQuery.data);
-  const includedListingId = subscriptionQuery.data?.included_listing_id ?? null;
   const publicationRows = publicationQuery.data ?? [];
-  const loadingEntitlements = subscriptionQuery.isLoading || publicationQuery.isLoading;
+  const loadingEntitlements = publicationQuery.isLoading;
 
   return (
     <ConsoleShell
@@ -118,10 +98,9 @@ function PublishingPage() {
       <section className="mb-4 rounded-xl border border-border bg-background p-4">
         <p className="text-sm font-semibold">Publishing fees</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Developer accounts are free. Publisher costs MK{PUBLISHER_MONTHLY_PRICE_MWK.toLocaleString("en")} per published listing per month.
-          Developer Pro at MK5,000/month includes one published listing; additional listings remain MK1,000 each per month.
+          Developer accounts are free. Each published app or website costs MK{PUBLISHER_MONTHLY_PRICE_MWK.toLocaleString("en")} per month or MK{PUBLISHER_ANNUAL_PRICE_MWK.toLocaleString("en")} per year. Drafts and rejected listings are not billed.
         </p>
-        <Link to="/console/subscription" className="mt-2 inline-flex text-sm font-medium text-primary hover:underline">Compare Developer Pro benefits</Link>
+        <Link to="/console/subscription" className="mt-2 inline-flex text-sm font-medium text-primary hover:underline">Premium developer tools are planned for later</Link>
       </section>
 
       {listingsQuery.isLoading ? <RowSkeletons count={4} /> : listings.length === 0 ? (
@@ -144,10 +123,8 @@ function PublishingPage() {
                       const publication = publicationRows.find((row) => row.listing_id === listing.id);
                       const publicationActive = publication?.status === "active" && !publication.is_grace_period && Date.parse(publication.current_period_end ?? "") > Date.now();
                       const publicationPending = publication?.status === "paid_pending";
-                      const proIncluded = proActive && includedListingId === listing.id;
-                      const covered = publicationActive || proIncluded;
+                      const covered = publicationActive;
                       const canPay = !covered && !publicationPending && !loadingEntitlements;
-                      const useProSlot = proActive && !includedListingId && !publicationPending;
                       return (
                         <li key={listing.id} className="py-3">
                           <div className="flex items-center gap-3">
@@ -162,18 +139,23 @@ function PublishingPage() {
                           </div>
                           <div className="ml-[52px] mt-2 flex flex-wrap items-center justify-between gap-2">
                             <p className="text-xs text-muted-foreground">
-                              {proIncluded ? "Included with Developer Pro" : publicationPending
+                              {publicationPending
                                 ? "Payment received · waiting for publication"
                                 : publication?.is_grace_period && Date.parse(publication.current_period_end ?? "") > Date.now()
                                   ? `Transition grace until ${new Date(publication.current_period_end!).toLocaleDateString()}`
                                   : publicationActive
-                                    ? `Publisher active until ${new Date(publication!.current_period_end!).toLocaleDateString()}`
+                                    ? `Publisher ${publication.billing_interval} · active until ${new Date(publication!.current_period_end!).toLocaleDateString()}`
                                     : "Publishing coverage required"}
                             </p>
                             {canPay && (
-                              <Button size="sm" variant="outline" disabled={checkout.isPending} onClick={() => checkout.mutate(listing.id)}>
-                                {checkout.isPending ? "Preparing checkout…" : useProSlot ? "Use included Pro listing" : publication?.is_grace_period ? "Activate · MK1,000/month" : publication?.status === "active" ? "Renew · MK1,000" : "Pay MK1,000/month"}
-                              </Button>
+                              <div className="flex flex-wrap gap-2">
+                                <Button size="sm" variant="outline" disabled={checkout.isPending} onClick={() => checkout.mutate({ listingId: listing.id, billingInterval: "monthly" })}>
+                                  {checkout.isPending ? "Preparing…" : "MK1,000/month"}
+                                </Button>
+                                <Button size="sm" variant="outline" disabled={checkout.isPending} onClick={() => checkout.mutate({ listingId: listing.id, billingInterval: "annual" })}>
+                                  {checkout.isPending ? "Preparing…" : "MK12,000/year"}
+                                </Button>
+                              </div>
                             )}
                           </div>
                         </li>
