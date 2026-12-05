@@ -382,10 +382,10 @@ function SocialPage() {
         .from("social_messages")
         .select("*")
         .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
-        .order("created_at", { ascending: true })
+        .order("created_at", { ascending: false })
         .limit(300);
       if (error) throw error;
-      return (data ?? []) as SocialMessage[];
+      return ((data ?? []) as SocialMessage[]).reverse();
     },
   });
 
@@ -666,7 +666,10 @@ function SocialPage() {
   function submitPost(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const body = postDraft.trim();
-    if (!body) return;
+    if (!body && !postMedia) {
+      toast.error("Add text or choose a photo/video");
+      return;
+    }
     if (body.length > 2000) {
       toast.error("Posts must be 2,000 characters or fewer");
       return;
@@ -832,7 +835,7 @@ function SocialPage() {
                     </button>
                     <h1 className="text-xl font-bold">Create post</h1>
                   </div>
-                  <button type="submit" form="social-create-post" disabled={!postDraft.trim() || createPost.isPending} className="rounded-full px-3 py-2 text-base font-bold text-primary disabled:text-muted-foreground disabled:opacity-60">
+                  <button type="submit" form="social-create-post" disabled={(!postDraft.trim() && !postMedia) || createPost.isPending} className="rounded-full px-3 py-2 text-base font-bold text-primary disabled:text-muted-foreground disabled:opacity-60">
                     {createPost.isPending ? "Posting…" : "Post"}
                   </button>
                 </header>
@@ -855,7 +858,7 @@ function SocialPage() {
                       <span className="text-xs tabular-nums text-muted-foreground">{postDraft.length}/2000</span>
                     </div>
                     {postMedia && <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm"><span className="min-w-0 flex-1 truncate">{postMedia.name}</span><button type="button" onClick={() => setPostMedia(null)} className="text-sm font-medium text-destructive">Remove</button></div>}
-                    <button type="submit" disabled={!postDraft.trim() || createPost.isPending} className="w-full rounded-xl bg-blue-600 px-5 py-3.5 text-base font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
+                    <button type="submit" disabled={(!postDraft.trim() && !postMedia) || createPost.isPending} className="w-full rounded-xl bg-blue-600 px-5 py-3.5 text-base font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
                       {createPost.isPending ? "Posting…" : "Post"}
                     </button>
                   </div>
