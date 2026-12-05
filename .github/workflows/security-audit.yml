@@ -23,5 +23,16 @@ jobs:
           bun-version: latest
       - name: Install the repository's locked dependencies
         run: bun install --frozen-lockfile
+      - name: Verify patched cross-spawn dependency
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const entry = require.resolve('cross-spawn');
+          const packagePath = path.join(path.dirname(entry), 'package.json');
+          const version = JSON.parse(fs.readFileSync(packagePath, 'utf8')).version;
+          if (version !== '7.1.1') throw new Error(`Expected cross-spawn 7.1.1, resolved ${version}.`);
+          console.log('Verified patched cross-spawn 7.1.1.');
+          NODE
       - name: Fail on high or critical dependency vulnerabilities
         run: bun audit --audit-level=high
