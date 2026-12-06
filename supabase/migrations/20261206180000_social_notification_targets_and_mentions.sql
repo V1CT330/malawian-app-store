@@ -140,7 +140,7 @@ DECLARE
   _is_comment boolean;
 BEGIN
   _is_comment := TG_TABLE_NAME = 'social_post_comments';
-  _actor := CASE WHEN _is_comment THEN NEW.author_id ELSE NEW.author_id END;
+  _actor := NEW.author_id;
   _post_id := CASE WHEN _is_comment THEN NEW.post_id ELSE NEW.id END;
   _comment_id := CASE WHEN _is_comment THEN NEW.id ELSE NULL END;
   _body := coalesce(NEW.body, '');
@@ -151,7 +151,6 @@ BEGIN
 
   FOR _mention IN
     SELECT p.id,
-      coalesce(nullif(p.developer_name, ''), nullif(p.display_name, ''), 'A MAS member') AS display_label,
       regexp_replace(lower(coalesce(nullif(p.developer_name, ''), nullif(p.display_name, ''), '')),
                      '[^[:alnum:]_]', '', 'g') AS handle
     FROM public.profiles p
