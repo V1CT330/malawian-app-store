@@ -37,6 +37,10 @@ type ProfileRow = {
   id: string;
   display_name: string | null;
   developer_name: string | null;
+  avatar_url: string | null;
+  cover_image_url: string | null;
+  avatarPreviewUrl?: string | null;
+  coverPreviewUrl?: string | null;
   kyc_status: string;
   suspended: boolean;
   is_developer: boolean;
@@ -59,7 +63,10 @@ function AdminPage() {
         .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []) as Listing[];
+      return await Promise.all((data ?? []).map(async (listing) => ({
+        ...listing,
+        iconPreviewUrl: await signedAssetUrl(listing.icon_url),
+      }))) as (Listing & { iconPreviewUrl: string | null })[];
     },
   });
 
@@ -146,12 +153,17 @@ function AdminPage() {
     queryFn: async () => {
       const { data, error, count } = await supabase
         .from("profiles")
-        .select("id,display_name,developer_name,kyc_status,suspended,is_developer", { count: "exact" })
+        .select("id,display_name,developer_name,avatar_url,cover_image_url,kyc_status,suspended,is_developer", { count: "exact" })
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .range(peoplePage * peoplePageSize, (peoplePage + 1) * peoplePageSize - 1);
       if (error) throw error;
-      return { rows: (data ?? []) as ProfileRow[], count: count ?? 0 };
+      const rows = await Promise.all((data ?? []).map(async (profile) => ({
+        ...profile,
+        avatarPreviewUrl: await signedAssetUrl(profile.avatar_url),
+        coverPreviewUrl: await signedAssetUrl(profile.cover_image_url),
+      }))) as ProfileRow[];
+      return { rows, count: count ?? 0 };
     },
   });
 
@@ -164,7 +176,10 @@ function AdminPage() {
         .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data ?? [];
+      return await Promise.all((data ?? []).map(async (submission) => ({
+        ...submission,
+        documentPreviewUrl: await signedAssetUrl(submission.document_url, "kyc-docs"),
+      })));
     },
   });
 
@@ -488,7 +503,9 @@ function AdminPage() {
               {pending.length === 0 ? <p className="surface-card p-6 text-center text-sm text-muted-foreground">No listings are awaiting review.</p> : pending.map((l) => (
                 <article key={l.id} className="surface-card space-y-2 p-4">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
+                    <div className="flex min-w-0 items-center gap-3">
+                      {l.iconPreviewUrl ? <img src={l.iconPreviewUrl} alt={`${l.name} logo`} className="h-12 w-12 shrink-0 rounded-xl border border-border object-cover" /> : <div aria-label="No app logo uploaded" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-dashed border-border text-[10px] text-muted-foreground">No logo</div>}
+                      <div className="min-w-0">
                       <Link
                         to="/apps/$slug"
                         params={{ slug: l.slug }}
@@ -499,6 +516,7 @@ function AdminPage() {
                       <p className="text-xs text-muted-foreground">
                         {l.kind} · {l.category} · {l.downloads} installs
                       </p>
+                      </div>
                     </div>
                     <Badge variant="secondary" className="capitalize">
                       {l.status}
@@ -733,6 +751,7 @@ function AdminPage() {
               <p className="text-xs text-muted-foreground">
                 {k.id_type} · {k.id_number} · {k.status}
               </p>
+              {k.documentPreviewUrl ? <img src={k.documentPreviewUrl} alt="Submitted identity document preview" className="max-h-56 w-full rounded-lg border border-border bg-muted object-contain" /> : <p className="text-xs text-muted-foreground">Identity document preview unavailable.</p>}
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => void openKycDocument(k.document_url, "Identity document")}>
                   View ID document
@@ -775,6 +794,10 @@ function AdminPage() {
                   {p.is_developer ? "Developer" : "User"} · KYC {p.kyc_status}
                   {p.suspended && " · suspended"}
                 </p>
+                <div className="mt-2 flex items-center gap-2">
+                  {p.avatarPreviewUrl ? <img src={p.avatarPreviewUrl} alt="Profile photo" className="h-10 w-10 rounded-full border border-border object-cover" /> : <span className="text-xs text-muted-foreground">No profile photo</span>}
+                  {p.coverPreviewUrl ? <img src={p.coverPreviewUrl} alt="Profile cover" className="h-10 w-20 rounded-md border border-border object-cover" /> : null}
+                </div>
               </div>
               <Button
                 size="sm"
