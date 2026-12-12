@@ -63,10 +63,20 @@ function AdminPage() {
         .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
+      const publisherIds = [...new Set((data ?? []).map((listing) => listing.developer_id))];
+      const { data: publisherRows, error: publisherError } = publisherIds.length
+        ? await supabase.from("profiles").select("id,display_name,developer_name").in("id", publisherIds)
+        : { data: [], error: null };
+      if (publisherError) throw publisherError;
+      const publishers = new Map((publisherRows ?? []).map((profile) => [
+        profile.id,
+        profile.developer_name || profile.display_name || "Unnamed publisher",
+      ]));
       return await Promise.all((data ?? []).map(async (listing) => ({
         ...listing,
+        publisherName: publishers.get(listing.developer_id) ?? "Unknown publisher",
         iconPreviewUrl: await signedAssetUrl(listing.icon_url),
-      }))) as (Listing & { iconPreviewUrl: string | null })[];
+      }))) as (Listing & { publisherName: string; iconPreviewUrl: string | null })[];
     },
   });
 
@@ -601,7 +611,56 @@ function AdminPage() {
           ))}
         </TabsContent>
 
-        <TabsContent value="releases" className="mt-4 space-y-3">
+        <TabsContent value="releases" className="mt-4 space-y-5">
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-base font-semibold">Published apps and websites</h2>
+              <Badge variant="secondary">{(listings.data ?? []).filter((listing) => listing.status === "published").length} published</Badge>
+            </div>
+            {listings.isLoading ? (
+              <Skeleton className="h-24 w-full rounded-2xl" />
+            ) : listings.isError ? (
+              <p role="alert" className="surface-card p-4 text-sm text-destructive">Could not load published apps and websites.</p>
+            ) : (() => {
+              const grouped = new Map<string, typeof listings.data>();
+              for (const listing of (listings.data ?? []).filter((item) => item.status === "published")) {
+                const key = listing.developer_id;
+                grouped.set(key, [...(grouped.get(key) ?? []), listing]);
+              }
+              return grouped.size === 0 ? (
+                <p className="surface-card p-6 text-center text-sm text-muted-foreground">No published apps or websites yet.</p>
+              ) : [...grouped.entries()].map(([publisherId, publisherListings]) => (
+                <section key={publisherId} className="surface-card space-y-3 p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="font-semibold">{publisherListings?.[0]?.publisherName ?? "Unknown publisher"}</h3>
+                    <Badge variant="secondary">{publisherListings?.length ?? 0} published</Badge>
+                  </div>
+                  <div className="space-y-2">
+                    {(publisherListings ?? []).map((listing) => (
+                      <article key={listing.id} className="flex items-center gap-3 rounded-xl border border-border p-3">
+                        {listing.iconPreviewUrl ? (
+                          <img src={listing.iconPreviewUrl} alt={`${listing.name} logo`} className="h-11 w-11 shrink-0 rounded-lg border border-border object-cover" />
+                        ) : (
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-dashed border-border text-[10px] text-muted-foreground">No logo</div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <Link to="/apps/$slug" params={{ slug: listing.slug }} className="font-medium underline">{listing.name}</Link>
+                          <p className="text-xs capitalize text-muted-foreground">{listing.kind} · {listing.category}</p>
+                          {listing.kind === "website" && listing.website_url ? (
+                            <a href={listing.website_url} target="_blank" rel="noreferrer noopener" className="break-all text-xs text-primary underline">{listing.website_url}</a>
+                          ) : null}
+                        </div>
+                        <Badge variant="secondary">Published</Badge>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              ));
+            })()}
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="font-display text-base font-semibold">Pending release updates</h2>
           {releases.isLoading ? (
             <Skeleton className="h-24 w-full rounded-2xl" />
           ) : releases.isError ? (
@@ -698,6 +757,7 @@ function AdminPage() {
               );
             })
           )}
+          </section>
         </TabsContent>
 
         <TabsContent value="reports" className="mt-4 space-y-3">
