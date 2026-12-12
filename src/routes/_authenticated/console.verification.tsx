@@ -15,7 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { uploadAsset } from "@/lib/store";
 
 // Manual uploads stay hidden until the production private KYC storage bucket is provisioned.
-const MANUAL_KYC_UPLOAD_ENABLED = false;
+const MANUAL_KYC_UPLOAD_ENABLED = true;
 
 export const Route = createFileRoute("/_authenticated/console/verification")({
   head: () => ({
