@@ -751,7 +751,7 @@ function AdminPage() {
               <p className="text-xs text-muted-foreground">
                 {k.id_type} · {k.id_number} · {k.status}
               </p>
-              {k.documentPreviewUrl ? <img src={k.documentPreviewUrl} alt="Submitted identity document preview" className="max-h-56 w-full rounded-lg border border-border bg-muted object-contain" /> : <p className="text-xs text-muted-foreground">Identity document preview unavailable.</p>}
+              {k.documentPreviewUrl ? (k.document_url?.toLowerCase().endsWith(".pdf") ? <iframe title="Submitted identity document PDF" src={k.documentPreviewUrl} className="h-64 w-full rounded-lg border border-border bg-muted" /> : <img src={k.documentPreviewUrl} alt="Submitted identity document preview" className="max-h-56 w-full rounded-lg border border-border bg-muted object-contain" />) : <p className="text-xs text-muted-foreground">Identity document preview unavailable.</p>}
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => void openKycDocument(k.document_url, "Identity document")}>
                   View ID document
