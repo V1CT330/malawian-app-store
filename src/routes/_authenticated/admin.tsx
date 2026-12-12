@@ -180,6 +180,8 @@ function AdminPage() {
   const kyc = useQuery({
     queryKey: ["admin-kyc"],
     enabled: isAdmin,
+    refetchInterval: 15000,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("kyc_submissions")
