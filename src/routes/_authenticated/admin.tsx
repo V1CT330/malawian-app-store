@@ -48,6 +48,7 @@ function AdminPage() {
   const isAdmin = adminAccess.data === true;
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState({ title: "", body: "" });
+  const [peoplePage, setPeoplePage] = useState(0);
 
   const listings = useQuery({
     queryKey: ["admin-listings"],
@@ -138,17 +139,19 @@ function AdminPage() {
     },
   });
 
+  const peoplePageSize = 25;
   const people = useQuery({
-    queryKey: ["admin-people"],
+    queryKey: ["admin-people", peoplePage],
     enabled: isAdmin,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error, count } = await supabase
         .from("profiles")
-        .select("id,display_name,developer_name,kyc_status,suspended,is_developer")
+        .select("id,display_name,developer_name,kyc_status,suspended,is_developer", { count: "exact" })
         .order("created_at", { ascending: false })
-        .limit(100);
+        .order("id", { ascending: false })
+        .range(peoplePage * peoplePageSize, (peoplePage + 1) * peoplePageSize - 1);
       if (error) throw error;
-      return (data ?? []) as ProfileRow[];
+      return { rows: (data ?? []) as ProfileRow[], count: count ?? 0 };
     },
   });
 
@@ -317,18 +320,52 @@ function AdminPage() {
 
   const broadcast = useMutation({
     mutationFn: async () => {
-      if (notice.title.trim().length < 3) throw new Error("Add a title for the notification.");
-      const rows = (people.data ?? []).map((p) => ({
-        user_id: p.id,
-        title: notice.title.trim(),
-        body: notice.body.trim() || null,
-      }));
-      if (!rows.length) throw new Error("No recipients found.");
-      const { error } = await supabase.from("notifications").insert(rows);
-      if (error) throw error;
+      const title = notice.title.trim();
+      const body = notice.body.trim() || null;
+      if (title.length < 3) throw new Error("Add a title for the notification.");
+      if (title.length > 80 || (body?.length ?? 0) > 400) {
+        throw new Error("The notification title or message is too long.");
+      }
+
+      const pageSize = 500;
+      const recipientIds: string[] = [];
+      let offset = 0;
+      while (true) {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("id")
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(offset, offset + pageSize - 1);
+        if (error) throw error;
+        const page = data ?? [];
+        recipientIds.push(...page.map((profile) => profile.id));
+        if (page.length < pageSize) break;
+        offset += pageSize;
+      }
+
+      if (!recipientIds.length) throw new Error("No recipients found.");
+      let sent = 0;
+      for (let index = 0; index < recipientIds.length; index += pageSize) {
+        const rows = recipientIds.slice(index, index + pageSize).map((id) => ({
+          user_id: id,
+          title,
+          body,
+        }));
+        const { error } = await supabase.from("notifications").insert(rows);
+        if (error) {
+          throw new Error(
+            sent > 0
+              ? `Broadcast partially completed: ${sent} of ${recipientIds.length} notifications were sent. ${error.message}`
+              : `Broadcast failed: ${error.message}`,
+          );
+        }
+        sent += rows.length;
+      }
+      return sent;
     },
     onSuccess: () => {
-      toast.success("Notification sent");
+      toast.success("Notification sent to all accounts.");
       setNotice({ title: "", body: "" });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -428,7 +465,7 @@ function AdminPage() {
           ) : (
             <>
               <p className="text-sm text-muted-foreground">{pending.length} awaiting review</p>
-              {(listings.data ?? []).map((l) => (
+              {pending.map((l) => (
                 <article key={l.id} className="surface-card space-y-2 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -621,7 +658,9 @@ function AdminPage() {
         </TabsContent>
 
         <TabsContent value="reports" className="mt-4 space-y-3">
-          {(reports.data ?? []).length === 0 && (
+          {reports.isLoading ? <Skeleton className="h-24 w-full rounded-2xl" /> : reports.isError ? (
+            <p role="alert" className="surface-card p-4 text-sm text-destructive">Could not load reports. Retry the page.</p>
+          ) : (reports.data ?? []).length === 0 && (
             <p className="surface-card p-6 text-center text-sm text-muted-foreground">
               No reports.
             </p>
@@ -654,7 +693,9 @@ function AdminPage() {
         </TabsContent>
 
         <TabsContent value="kyc" className="mt-4 space-y-3">
-          {(kyc.data ?? []).length === 0 && (
+          {kyc.isLoading ? <Skeleton className="h-24 w-full rounded-2xl" /> : kyc.isError ? (
+            <p role="alert" className="surface-card p-4 text-sm text-destructive">Could not load KYC submissions. Retry the page.</p>
+          ) : (kyc.data ?? []).length === 0 && (
             <p className="surface-card p-6 text-center text-sm text-muted-foreground">
               No submissions.
             </p>
@@ -689,7 +730,9 @@ function AdminPage() {
         </TabsContent>
 
         <TabsContent value="people" className="mt-4 space-y-3">
-          {(people.data ?? []).map((p) => (
+          {people.isLoading ? <Skeleton className="h-24 w-full rounded-2xl" /> : people.isError ? (
+            <p role="alert" className="surface-card p-4 text-sm text-destructive">Could not load accounts. Retry the page.</p>
+          ) : (people.data?.rows ?? []).map((p) => (
             <article
               key={p.id}
               className="surface-card flex items-center justify-between gap-3 p-4"
@@ -709,6 +752,7 @@ function AdminPage() {
               </div>
               <Button
                 size="sm"
+                disabled={suspend.isPending}
                 variant={p.suspended ? "outline" : "destructive"}
                 onClick={() => suspend.mutate({ id: p.id, suspended: !p.suspended })}
               >
@@ -716,6 +760,17 @@ function AdminPage() {
               </Button>
             </article>
           ))}
+          {(people.data?.count ?? 0) > peoplePageSize && (
+            <div className="flex items-center justify-between gap-3 pt-2">
+              <p className="text-xs text-muted-foreground">
+                Page {peoplePage + 1} of {Math.ceil((people.data?.count ?? 0) / peoplePageSize)} · {people.data?.count ?? 0} accounts
+              </p>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" disabled={peoplePage === 0} onClick={() => setPeoplePage((page) => Math.max(0, page - 1))}>Previous</Button>
+                <Button size="sm" variant="outline" disabled={(peoplePage + 1) * peoplePageSize >= (people.data?.count ?? 0)} onClick={() => setPeoplePage((page) => page + 1)}>Next</Button>
+              </div>
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="notify" className="mt-4 space-y-3">
@@ -733,8 +788,8 @@ function AdminPage() {
               value={notice.body}
               onChange={(e) => setNotice((n) => ({ ...n, body: e.target.value }))}
             />
-            <Button size="sm" disabled={broadcast.isPending} onClick={() => broadcast.mutate()}>
-              Send to all accounts
+            <Button size="sm" disabled={broadcast.isPending || notice.title.trim().length < 3} onClick={() => broadcast.mutate()}>
+              {broadcast.isPending ? "Sending…" : "Send to all accounts"}
             </Button>
           </div>
         </TabsContent>
