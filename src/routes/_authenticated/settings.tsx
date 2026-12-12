@@ -11,9 +11,7 @@ import {
   Palette,
   Store,
   Settings,
-  MessageCircle,
   UserRound,
-  UsersRound,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -323,11 +321,6 @@ function SettingsPage({ section = "overview" }: { section?: "overview" | "profil
                     {settingsMode === "developer" && <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-green-100 px-2.5 py-1.5 text-[11px] font-semibold text-green-800 dark:bg-green-950 dark:text-green-300"><span className="h-1.5 w-1.5 rounded-full bg-green-600" />Enabled</span>}
                     <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
                   </button>
-                  <button type="button" onClick={() => navigate({ to: "/console/social", replace: true })} className="group flex min-h-[84px] w-full items-center gap-3 rounded-2xl border border-orange-100/80 bg-card/95 px-4 py-3 text-left shadow-sm shadow-blue-950/[0.03] transition-colors hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-[92px] sm:gap-4 sm:px-5">
-                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300"><UsersRound className="h-7 w-7 fill-current" /></span>
-                    <span className="min-w-0 flex-1"><span className="block text-base font-semibold text-foreground">Social</span><span className="mt-0.5 block text-xs text-muted-foreground sm:text-sm">Join the MAS community</span></span>
-                    <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-                  </button>
                   <button type="button" disabled={isSigningOut} onClick={() => void signOut()} className="group flex min-h-[84px] w-full items-center gap-3 rounded-2xl border border-rose-100/80 bg-card/95 px-4 py-3 text-left text-destructive shadow-sm shadow-blue-950/[0.03] transition-colors hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:opacity-50 sm:min-h-[92px] sm:gap-4 sm:px-5">
                     <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300"><LogOut className="h-7 w-7" /></span>
                     <span className="min-w-0 flex-1"><span className="block text-base font-semibold">{isSigningOut ? "Signing out…" : "Sign Out"}</span><span className="mt-0.5 block text-xs text-muted-foreground sm:text-sm">Leave your account securely</span></span>
@@ -368,10 +361,6 @@ function SettingsPage({ section = "overview" }: { section?: "overview" | "profil
                   <div className="flex min-w-0 flex-1 items-start gap-3"><Store className="mt-0.5 h-5 w-5 shrink-0 text-primary" /><div><p className="text-sm font-semibold">Developer Mode</p><p className="mt-1 text-sm text-muted-foreground">{settingsMode === "developer" ? "Open your Developer Console." : "Switch to the developer workspace."}</p></div></div>
                   <Button className="rounded-full bg-primary text-primary-foreground hover:opacity-90" disabled={setMode.isPending} onClick={() => { if (settingsMode === "developer") navigate({ to: "/console", replace: true }); else toggleDeveloper(true); }}>{setMode.isPending ? "Switching…" : settingsMode === "developer" ? "Open Developer Mode" : "Enable Developer Mode"}</Button>
                 </div>
-                <button type="button" onClick={() => navigate({ to: "/console/social", replace: true })} className="flex w-full items-center gap-3 py-4 text-left hover:text-primary">
-                  <MessageCircle className="h-5 w-5 shrink-0 text-primary" />
-                  <span className="min-w-0 flex-1"><p className="text-sm font-semibold">Social</p><p className="mt-1 text-sm text-muted-foreground">Open the MAS Social space.</p></span>
-                </button>
               </div>
             </section>
             )}
