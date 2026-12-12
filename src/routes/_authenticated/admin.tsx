@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Bell, ChartNoAxesColumn, ClipboardList, Download, IdCard, Megaphone, Package, ShieldCheck, Users } from "lucide-react";
+import { BarChart3, Bell, ClipboardList, Download, IdCard, Megaphone, Package, Shield, ShieldCheck, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -403,7 +403,7 @@ function AdminPage() {
                 <span className="rounded-full px-2.5 py-1 text-xs font-medium group-data-[state=active]:bg-[#0D1B4C] group-data-[state=active]:text-white">Releases</span>
               </TabsTrigger>
               <TabsTrigger value="reports" className="group flex h-auto min-h-[76px] flex-col gap-1.5 rounded-xl bg-transparent px-1 py-2 text-slate-600 shadow-none data-[state=active]:bg-transparent data-[state=active]:text-[#0D1B4C] data-[state=active]:shadow-none">
-                <ChartNoAxesColumn className="h-5 w-5" strokeWidth={1.6} />
+                <BarChart3 className="h-5 w-5" strokeWidth={1.6} />
                 <span className="rounded-full px-2.5 py-1 text-xs font-medium group-data-[state=active]:bg-[#0D1B4C] group-data-[state=active]:text-white">Reports</span>
               </TabsTrigger>
             </TabsList>
