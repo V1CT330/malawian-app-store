@@ -257,6 +257,26 @@ function AdminPage() {
     tab.location.href = url;
   }
 
+  async function openKycDocument(path: string | null, label: string) {
+    if (!path) {
+      toast.error(`${label} was not uploaded.`);
+      return;
+    }
+    const tab = window.open("about:blank", "_blank");
+    if (!tab) {
+      toast.error("Allow pop-ups to review the KYC document.");
+      return;
+    }
+    tab.opener = null;
+    const url = await signedAssetUrl(path, "kyc-docs");
+    if (!url) {
+      tab.close();
+      toast.error(`Could not create a secure link for the ${label.toLowerCase()}.`);
+      return;
+    }
+    tab.location.href = url;
+  }
+
   const feature = useMutation({
     mutationFn: async ({ id, featured }: { id: string; featured: boolean }) => {
       const { error } = await supabase.from("listings").update({ featured }).eq("id", id);
@@ -411,9 +431,7 @@ function AdminPage() {
     );
   }
 
-  const pending = (listings.data ?? []).filter(
-    (l) => l.status === "pending" || l.status === "draft",
-  );
+  const pending = (listings.data ?? []).filter((l) => l.status === "pending");
 
   return (
     <AdminShell>
@@ -680,20 +698,22 @@ function AdminPage() {
               {r.details && <p className="text-sm text-muted-foreground">{r.details}</p>}
               <div className="flex items-center gap-2">
                 <Badge variant="secondary">{r.status}</Badge>
-                <Button
+                {r.status === "open" && <Button
                   size="sm"
+                  disabled={resolveReport.isPending}
                   variant="outline"
                   onClick={() => resolveReport.mutate({ id: r.id, status: "resolved" })}
                 >
                   Resolve
-                </Button>
-                <Button
+                </Button>}
+                {r.status === "open" && <Button
                   size="sm"
+                  disabled={resolveReport.isPending}
                   variant="ghost"
                   onClick={() => resolveReport.mutate({ id: r.id, status: "dismissed" })}
                 >
                   Dismiss
-                </Button>
+                </Button>}
               </div>
             </article>
           ))}
@@ -713,24 +733,23 @@ function AdminPage() {
               <p className="text-xs text-muted-foreground">
                 {k.id_type} · {k.id_number} · {k.status}
               </p>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  onClick={() =>
-                    decideKyc.mutate({ id: k.id, user_id: k.user_id, status: "approved" })
-                  }
-                >
-                  Approve
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={() => void openKycDocument(k.document_url, "Identity document")}>
+                  View ID document
                 </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    decideKyc.mutate({ id: k.id, user_id: k.user_id, status: "rejected" })
-                  }
-                >
-                  Reject
+                <Button size="sm" variant="outline" onClick={() => void openKycDocument(k.selfie_url, "Selfie")}>
+                  View selfie
                 </Button>
+                {k.status === "pending" && (
+                  <>
+                    <Button size="sm" disabled={decideKyc.isPending} onClick={() => decideKyc.mutate({ id: k.id, user_id: k.user_id, status: "approved" })}>
+                      Approve
+                    </Button>
+                    <Button size="sm" variant="outline" disabled={decideKyc.isPending} onClick={() => decideKyc.mutate({ id: k.id, user_id: k.user_id, status: "rejected" })}>
+                      Reject
+                    </Button>
+                  </>
+                )}
               </div>
             </article>
           ))}
