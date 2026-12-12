@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Rocket } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 
 import { AppIcon } from "@/components/ListingCard";
 import { ConsoleShell } from "@/components/console/ConsoleShell";
@@ -18,6 +19,7 @@ import { PUBLISHER_ANNUAL_PRICE_MWK, PUBLISHER_MONTHLY_PRICE_MWK } from "@/lib/m
 import { startPublisherCheckout } from "@/lib/payments.functions";
 
 export const Route = createFileRoute("/_authenticated/console/publishing")({
+  validateSearch: z.object({ payment: z.enum(["success", "pending", "failed"]).optional() }),
   head: () => ({
     meta: [
       { title: "Publishing, Developer Console" },
@@ -51,6 +53,7 @@ type PublicationEntitlement = {
 
 function PublishingPage() {
   useRequireDeveloper();
+  const { payment } = Route.useSearch();
   const { userId } = useProfile();
   const queryClient = useQueryClient();
   const listingsQuery = useMyListings(userId);
@@ -95,6 +98,19 @@ function PublishingPage() {
       breadcrumbs={[{ label: "Console", to: "/console" }, { label: "Publishing" }]}
       actions={<Button asChild className="rounded-full"><Link to="/upload">New product</Link></Button>}
     >
+      {payment === "success" ? (
+        <section role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+          Payment confirmed. Your publishing coverage has been updated below.
+        </section>
+      ) : payment === "pending" ? (
+        <section role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          Payment is still being confirmed by PayChangu. Refresh this page shortly. Do not pay again while the transaction is pending.
+        </section>
+      ) : payment === "failed" ? (
+        <section role="status" className="mb-4 rounded-xl border border-border bg-muted p-4 text-sm">
+          Payment was not confirmed. Check your PayChangu transaction status before trying again.
+        </section>
+      ) : null}
       <section className="mb-4 rounded-xl border border-border bg-background p-4">
         <p className="text-sm font-semibold">Publishing fees</p>
         <p className="mt-1 text-sm text-muted-foreground">
