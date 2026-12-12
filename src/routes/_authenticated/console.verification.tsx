@@ -83,6 +83,8 @@ function VerificationPage() {
   const submitKyc = useMutation({
     mutationFn: async () => {
       if (!idDoc) throw new Error("Attach a national ID or passport photo.");
+      if (idDoc.size > 10 * 1024 * 1024) throw new Error("The identity document must be 10 MB or smaller.");
+      if (!["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(idDoc.type)) throw new Error("Upload a JPG, PNG, WebP, or PDF identity document.");
       if (fullName.trim().length < 3) throw new Error("Enter your full legal name.");
       if (idNumber.trim().length < 4) throw new Error("Enter your document number.");
       const path = await uploadAsset(userId!, idDoc, "kyc", "kyc-docs");
@@ -234,7 +236,7 @@ function VerificationPage() {
             <Input
               aria-label="Upload national ID or passport for manual review"
               type="file"
-              accept="image/*,application/pdf"
+              accept="image/jpeg,image/png,image/webp,application/pdf"
               onChange={(e) => setIdDoc(e.target.files?.[0] ?? null)}
             />
             <Button

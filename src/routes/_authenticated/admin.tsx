@@ -37,6 +37,10 @@ type ProfileRow = {
   id: string;
   display_name: string | null;
   developer_name: string | null;
+  avatar_url: string | null;
+  cover_image_url: string | null;
+  avatarPreviewUrl?: string | null;
+  coverPreviewUrl?: string | null;
   kyc_status: string;
   suspended: boolean;
   is_developer: boolean;
@@ -48,6 +52,7 @@ function AdminPage() {
   const isAdmin = adminAccess.data === true;
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState({ title: "", body: "" });
+  const [peoplePage, setPeoplePage] = useState(0);
 
   const listings = useQuery({
     queryKey: ["admin-listings"],
@@ -58,7 +63,10 @@ function AdminPage() {
         .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []) as Listing[];
+      return await Promise.all((data ?? []).map(async (listing) => ({
+        ...listing,
+        iconPreviewUrl: await signedAssetUrl(listing.icon_url),
+      }))) as (Listing & { iconPreviewUrl: string | null })[];
     },
   });
 
@@ -138,17 +146,24 @@ function AdminPage() {
     },
   });
 
+  const peoplePageSize = 25;
   const people = useQuery({
-    queryKey: ["admin-people"],
+    queryKey: ["admin-people", peoplePage],
     enabled: isAdmin,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error, count } = await supabase
         .from("profiles")
-        .select("id,display_name,developer_name,kyc_status,suspended,is_developer")
+        .select("id,display_name,developer_name,avatar_url,cover_image_url,kyc_status,suspended,is_developer", { count: "exact" })
         .order("created_at", { ascending: false })
-        .limit(100);
+        .order("id", { ascending: false })
+        .range(peoplePage * peoplePageSize, (peoplePage + 1) * peoplePageSize - 1);
       if (error) throw error;
-      return (data ?? []) as ProfileRow[];
+      const rows = await Promise.all((data ?? []).map(async (profile) => ({
+        ...profile,
+        avatarPreviewUrl: await signedAssetUrl(profile.avatar_url),
+        coverPreviewUrl: await signedAssetUrl(profile.cover_image_url),
+      }))) as ProfileRow[];
+      return { rows, count: count ?? 0 };
     },
   });
 
@@ -161,7 +176,10 @@ function AdminPage() {
         .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data ?? [];
+      return await Promise.all((data ?? []).map(async (submission) => ({
+        ...submission,
+        documentPreviewUrl: await signedAssetUrl(submission.document_url, "kyc-docs"),
+      })));
     },
   });
 
@@ -254,6 +272,26 @@ function AdminPage() {
     tab.location.href = url;
   }
 
+  async function openKycDocument(path: string | null, label: string) {
+    if (!path) {
+      toast.error(`${label} was not uploaded.`);
+      return;
+    }
+    const tab = window.open("about:blank", "_blank");
+    if (!tab) {
+      toast.error("Allow pop-ups to review the KYC document.");
+      return;
+    }
+    tab.opener = null;
+    const url = await signedAssetUrl(path, "kyc-docs");
+    if (!url) {
+      tab.close();
+      toast.error(`Could not create a secure link for the ${label.toLowerCase()}.`);
+      return;
+    }
+    tab.location.href = url;
+  }
+
   const feature = useMutation({
     mutationFn: async ({ id, featured }: { id: string; featured: boolean }) => {
       const { error } = await supabase.from("listings").update({ featured }).eq("id", id);
@@ -317,18 +355,52 @@ function AdminPage() {
 
   const broadcast = useMutation({
     mutationFn: async () => {
-      if (notice.title.trim().length < 3) throw new Error("Add a title for the notification.");
-      const rows = (people.data ?? []).map((p) => ({
-        user_id: p.id,
-        title: notice.title.trim(),
-        body: notice.body.trim() || null,
-      }));
-      if (!rows.length) throw new Error("No recipients found.");
-      const { error } = await supabase.from("notifications").insert(rows);
-      if (error) throw error;
+      const title = notice.title.trim();
+      const body = notice.body.trim() || null;
+      if (title.length < 3) throw new Error("Add a title for the notification.");
+      if (title.length > 80 || (body?.length ?? 0) > 400) {
+        throw new Error("The notification title or message is too long.");
+      }
+
+      const pageSize = 500;
+      const recipientIds: string[] = [];
+      let offset = 0;
+      while (true) {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("id")
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(offset, offset + pageSize - 1);
+        if (error) throw error;
+        const page = data ?? [];
+        recipientIds.push(...page.map((profile) => profile.id));
+        if (page.length < pageSize) break;
+        offset += pageSize;
+      }
+
+      if (!recipientIds.length) throw new Error("No recipients found.");
+      let sent = 0;
+      for (let index = 0; index < recipientIds.length; index += pageSize) {
+        const rows = recipientIds.slice(index, index + pageSize).map((id) => ({
+          user_id: id,
+          title,
+          body,
+        }));
+        const { error } = await supabase.from("notifications").insert(rows);
+        if (error) {
+          throw new Error(
+            sent > 0
+              ? `Broadcast partially completed: ${sent} of ${recipientIds.length} notifications were sent. ${error.message}`
+              : `Broadcast failed: ${error.message}`,
+          );
+        }
+        sent += rows.length;
+      }
+      return sent;
     },
-    onSuccess: () => {
-      toast.success("Notification sent");
+    onSuccess: (sent) => {
+      toast.success(`Notification sent to ${sent} accounts.`);
       setNotice({ title: "", body: "" });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -374,9 +446,7 @@ function AdminPage() {
     );
   }
 
-  const pending = (listings.data ?? []).filter(
-    (l) => l.status === "pending" || l.status === "draft",
-  );
+  const pending = (listings.data ?? []).filter((l) => l.status === "pending");
 
   return (
     <AdminShell>
@@ -425,13 +495,17 @@ function AdminPage() {
         <TabsContent value="review" className="mt-4 space-y-3">
           {listings.isLoading ? (
             <Skeleton className="h-24 w-full rounded-2xl" />
+          ) : listings.isError ? (
+            <p role="alert" className="surface-card p-4 text-sm text-destructive">Could not load submissions. Retry the page.</p>
           ) : (
             <>
               <p className="text-sm text-muted-foreground">{pending.length} awaiting review</p>
-              {(listings.data ?? []).map((l) => (
+              {pending.length === 0 ? <p className="surface-card p-6 text-center text-sm text-muted-foreground">No listings are awaiting review.</p> : pending.map((l) => (
                 <article key={l.id} className="surface-card space-y-2 p-4">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
+                    <div className="flex min-w-0 items-center gap-3">
+                      {l.iconPreviewUrl ? <img src={l.iconPreviewUrl} alt={`${l.name} logo`} className="h-12 w-12 shrink-0 rounded-xl border border-border object-cover" /> : <div aria-label="No app logo uploaded" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-dashed border-border text-[10px] text-muted-foreground">No logo</div>}
+                      <div className="min-w-0">
                       <Link
                         to="/apps/$slug"
                         params={{ slug: l.slug }}
@@ -442,6 +516,7 @@ function AdminPage() {
                       <p className="text-xs text-muted-foreground">
                         {l.kind} · {l.category} · {l.downloads} installs
                       </p>
+                      </div>
                     </div>
                     <Badge variant="secondary" className="capitalize">
                       {l.status}
@@ -451,12 +526,14 @@ function AdminPage() {
                   <div className="flex flex-wrap gap-2">
                     <Button
                       size="sm"
+                      disabled={decide.isPending}
                       onClick={() => decide.mutate({ listing: l, status: "published" })}
                     >
                       Approve & publish
                     </Button>
                     <Button
                       size="sm"
+                      disabled={decide.isPending}
                       variant="outline"
                       onClick={() => {
                         const reason =
@@ -468,6 +545,7 @@ function AdminPage() {
                     </Button>
                     <Button
                       size="sm"
+                      disabled={feature.isPending}
                       variant="ghost"
                       onClick={() => feature.mutate({ id: l.id, featured: !l.featured })}
                     >
@@ -526,6 +604,8 @@ function AdminPage() {
         <TabsContent value="releases" className="mt-4 space-y-3">
           {releases.isLoading ? (
             <Skeleton className="h-24 w-full rounded-2xl" />
+          ) : releases.isError ? (
+            <p role="alert" className="surface-card p-4 text-sm text-destructive">Could not load release submissions. Retry the page.</p>
           ) : (releases.data ?? []).length === 0 ? (
             <section className="mt-5 flex min-h-[350px] flex-col items-center justify-center rounded-[20px] bg-white px-5 py-9 text-center shadow-[0_8px_28px_rgba(13,27,76,0.06)] sm:px-8">
               <svg viewBox="0 0 240 190" role="img" aria-label="An open box with a checked document" className="mb-5 h-44 w-56 max-w-full">
@@ -621,7 +701,9 @@ function AdminPage() {
         </TabsContent>
 
         <TabsContent value="reports" className="mt-4 space-y-3">
-          {(reports.data ?? []).length === 0 && (
+          {reports.isLoading ? <Skeleton className="h-24 w-full rounded-2xl" /> : reports.isError ? (
+            <p role="alert" className="surface-card p-4 text-sm text-destructive">Could not load reports. Retry the page.</p>
+          ) : (reports.data ?? []).length === 0 && (
             <p className="surface-card p-6 text-center text-sm text-muted-foreground">
               No reports.
             </p>
@@ -634,27 +716,31 @@ function AdminPage() {
               {r.details && <p className="text-sm text-muted-foreground">{r.details}</p>}
               <div className="flex items-center gap-2">
                 <Badge variant="secondary">{r.status}</Badge>
-                <Button
+                {r.status === "open" && <Button
                   size="sm"
+                  disabled={resolveReport.isPending}
                   variant="outline"
                   onClick={() => resolveReport.mutate({ id: r.id, status: "resolved" })}
                 >
                   Resolve
-                </Button>
-                <Button
+                </Button>}
+                {r.status === "open" && <Button
                   size="sm"
+                  disabled={resolveReport.isPending}
                   variant="ghost"
                   onClick={() => resolveReport.mutate({ id: r.id, status: "dismissed" })}
                 >
                   Dismiss
-                </Button>
+                </Button>}
               </div>
             </article>
           ))}
         </TabsContent>
 
         <TabsContent value="kyc" className="mt-4 space-y-3">
-          {(kyc.data ?? []).length === 0 && (
+          {kyc.isLoading ? <Skeleton className="h-24 w-full rounded-2xl" /> : kyc.isError ? (
+            <p role="alert" className="surface-card p-4 text-sm text-destructive">Could not load KYC submissions. Retry the page.</p>
+          ) : (kyc.data ?? []).length === 0 && (
             <p className="surface-card p-6 text-center text-sm text-muted-foreground">
               No submissions.
             </p>
@@ -665,31 +751,33 @@ function AdminPage() {
               <p className="text-xs text-muted-foreground">
                 {k.id_type} · {k.id_number} · {k.status}
               </p>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  onClick={() =>
-                    decideKyc.mutate({ id: k.id, user_id: k.user_id, status: "approved" })
-                  }
-                >
-                  Approve
+              {k.documentPreviewUrl ? (k.document_url?.toLowerCase().endsWith(".pdf") ? <iframe title="Submitted identity document PDF" src={k.documentPreviewUrl} className="h-64 w-full rounded-lg border border-border bg-muted" /> : <img src={k.documentPreviewUrl} alt="Submitted identity document preview" className="max-h-56 w-full rounded-lg border border-border bg-muted object-contain" />) : <p className="text-xs text-muted-foreground">Identity document preview unavailable.</p>}
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={() => void openKycDocument(k.document_url, "Identity document")}>
+                  View ID document
                 </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    decideKyc.mutate({ id: k.id, user_id: k.user_id, status: "rejected" })
-                  }
-                >
-                  Reject
+                <Button size="sm" variant="outline" onClick={() => void openKycDocument(k.selfie_url, "Selfie")}>
+                  View selfie
                 </Button>
+                {k.status === "pending" && (
+                  <>
+                    <Button size="sm" disabled={decideKyc.isPending} onClick={() => decideKyc.mutate({ id: k.id, user_id: k.user_id, status: "approved" })}>
+                      Approve
+                    </Button>
+                    <Button size="sm" variant="outline" disabled={decideKyc.isPending} onClick={() => decideKyc.mutate({ id: k.id, user_id: k.user_id, status: "rejected" })}>
+                      Reject
+                    </Button>
+                  </>
+                )}
               </div>
             </article>
           ))}
         </TabsContent>
 
         <TabsContent value="people" className="mt-4 space-y-3">
-          {(people.data ?? []).map((p) => (
+          {people.isLoading ? <Skeleton className="h-24 w-full rounded-2xl" /> : people.isError ? (
+            <p role="alert" className="surface-card p-4 text-sm text-destructive">Could not load accounts. Retry the page.</p>
+          ) : (people.data?.rows ?? []).map((p) => (
             <article
               key={p.id}
               className="surface-card flex items-center justify-between gap-3 p-4"
@@ -706,9 +794,14 @@ function AdminPage() {
                   {p.is_developer ? "Developer" : "User"} · KYC {p.kyc_status}
                   {p.suspended && " · suspended"}
                 </p>
+                <div className="mt-2 flex items-center gap-2">
+                  {p.avatarPreviewUrl ? <img src={p.avatarPreviewUrl} alt="Profile photo" className="h-10 w-10 rounded-full border border-border object-cover" /> : <span className="text-xs text-muted-foreground">No profile photo</span>}
+                  {p.coverPreviewUrl ? <img src={p.coverPreviewUrl} alt="Profile cover" className="h-10 w-20 rounded-md border border-border object-cover" /> : null}
+                </div>
               </div>
               <Button
                 size="sm"
+                disabled={suspend.isPending}
                 variant={p.suspended ? "outline" : "destructive"}
                 onClick={() => suspend.mutate({ id: p.id, suspended: !p.suspended })}
               >
@@ -716,6 +809,20 @@ function AdminPage() {
               </Button>
             </article>
           ))}
+          {(people.data?.count ?? 0) === 0 && !people.isLoading && !people.isError && (
+            <p className="surface-card p-6 text-center text-sm text-muted-foreground">No accounts found.</p>
+          )}
+          {(people.data?.count ?? 0) > peoplePageSize && (
+            <div className="flex items-center justify-between gap-3 pt-2">
+              <p className="text-xs text-muted-foreground">
+                Page {peoplePage + 1} of {Math.ceil((people.data?.count ?? 0) / peoplePageSize)} · {people.data?.count ?? 0} accounts
+              </p>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" disabled={peoplePage === 0} onClick={() => setPeoplePage((page) => Math.max(0, page - 1))}>Previous</Button>
+                <Button size="sm" variant="outline" disabled={(peoplePage + 1) * peoplePageSize >= (people.data?.count ?? 0)} onClick={() => setPeoplePage((page) => page + 1)}>Next</Button>
+              </div>
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="notify" className="mt-4 space-y-3">
@@ -733,8 +840,8 @@ function AdminPage() {
               value={notice.body}
               onChange={(e) => setNotice((n) => ({ ...n, body: e.target.value }))}
             />
-            <Button size="sm" disabled={broadcast.isPending} onClick={() => broadcast.mutate()}>
-              Send to all accounts
+            <Button size="sm" disabled={broadcast.isPending || notice.title.trim().length < 3} onClick={() => broadcast.mutate()}>
+              {broadcast.isPending ? "Sending…" : "Send to all accounts"}
             </Button>
           </div>
         </TabsContent>
