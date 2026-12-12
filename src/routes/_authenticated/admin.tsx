@@ -364,8 +364,8 @@ function AdminPage() {
       }
       return sent;
     },
-    onSuccess: () => {
-      toast.success("Notification sent to all accounts.");
+    onSuccess: (sent) => {
+      toast.success(`Notification sent to ${sent} accounts.`);
       setNotice({ title: "", body: "" });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -462,10 +462,12 @@ function AdminPage() {
         <TabsContent value="review" className="mt-4 space-y-3">
           {listings.isLoading ? (
             <Skeleton className="h-24 w-full rounded-2xl" />
+          ) : listings.isError ? (
+            <p role="alert" className="surface-card p-4 text-sm text-destructive">Could not load submissions. Retry the page.</p>
           ) : (
             <>
               <p className="text-sm text-muted-foreground">{pending.length} awaiting review</p>
-              {pending.map((l) => (
+              {pending.length === 0 ? <p className="surface-card p-6 text-center text-sm text-muted-foreground">No listings are awaiting review.</p> : pending.map((l) => (
                 <article key={l.id} className="surface-card space-y-2 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -488,12 +490,14 @@ function AdminPage() {
                   <div className="flex flex-wrap gap-2">
                     <Button
                       size="sm"
+                      disabled={decide.isPending}
                       onClick={() => decide.mutate({ listing: l, status: "published" })}
                     >
                       Approve & publish
                     </Button>
                     <Button
                       size="sm"
+                      disabled={decide.isPending}
                       variant="outline"
                       onClick={() => {
                         const reason =
@@ -505,6 +509,7 @@ function AdminPage() {
                     </Button>
                     <Button
                       size="sm"
+                      disabled={feature.isPending}
                       variant="ghost"
                       onClick={() => feature.mutate({ id: l.id, featured: !l.featured })}
                     >
@@ -563,6 +568,8 @@ function AdminPage() {
         <TabsContent value="releases" className="mt-4 space-y-3">
           {releases.isLoading ? (
             <Skeleton className="h-24 w-full rounded-2xl" />
+          ) : releases.isError ? (
+            <p role="alert" className="surface-card p-4 text-sm text-destructive">Could not load release submissions. Retry the page.</p>
           ) : (releases.data ?? []).length === 0 ? (
             <section className="mt-5 flex min-h-[350px] flex-col items-center justify-center rounded-[20px] bg-white px-5 py-9 text-center shadow-[0_8px_28px_rgba(13,27,76,0.06)] sm:px-8">
               <svg viewBox="0 0 240 190" role="img" aria-label="An open box with a checked document" className="mb-5 h-44 w-56 max-w-full">
@@ -760,6 +767,9 @@ function AdminPage() {
               </Button>
             </article>
           ))}
+          {(people.data?.count ?? 0) === 0 && !people.isLoading && !people.isError && (
+            <p className="surface-card p-6 text-center text-sm text-muted-foreground">No accounts found.</p>
+          )}
           {(people.data?.count ?? 0) > peoplePageSize && (
             <div className="flex items-center justify-between gap-3 pt-2">
               <p className="text-xs text-muted-foreground">
