@@ -13,7 +13,7 @@ export const Route = createFileRoute("/api/public/payments/return")({
           const r = await settlePayment(txRef).catch(() => ({ ok: false }));
           result = r.ok ? "success" : "pending";
         }
-        return Response.redirect(`${url.origin}/console/subscription?payment=${result}`, 302);
+        return Response.redirect(`${url.origin}/console/publishing?payment=${result}`, 302);
       },
     },
   },
