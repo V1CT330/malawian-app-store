@@ -94,8 +94,8 @@ export function DeveloperTermsDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0">
+        <DialogHeader className="shrink-0 space-y-2 px-5 pb-4 pt-5 sm:px-6 sm:pt-6">
           <DialogTitle className="font-display">MAS Developer Agreement</DialogTitle>
           <DialogDescription>
             Version {DEVELOPER_TERMS_VERSION}. Read the terms before enabling the developer workspace.
@@ -104,39 +104,41 @@ export function DeveloperTermsDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="h-[min(55vh,440px)] rounded-xl border border-border p-3">
-          <div className="space-y-4 pr-2">
+        <ScrollArea className="min-h-0 flex-1 border-y border-border px-5 py-4 sm:px-6">
+          <div className="space-y-5 pr-3">
             {TERMS.map((t) => (
-              <section key={t.title}>
-                <p className="text-sm font-semibold">{t.title}</p>
-                <p className="mt-1 text-sm leading-6 text-muted-foreground">{t.body}</p>
+              <section key={t.title} className="space-y-1.5">
+                <p className="text-sm font-semibold leading-5">{t.title}</p>
+                <p className="text-sm leading-6 text-muted-foreground">{t.body}</p>
               </section>
             ))}
           </div>
         </ScrollArea>
 
-        <label className="flex items-start gap-2 text-sm">
-          <Checkbox
-            checked={agreed}
-            onCheckedChange={(v) => setAgreed(v === true)}
-            aria-label="I agree to the MAS Developer Agreement"
-            className="mt-0.5"
-          />
-          <span>
-            I have read and agree to the MAS Developer Agreement, version {DEVELOPER_TERMS_VERSION}. I confirm
-            that I have authority to accept it, have the rights needed to distribute my products,
-            and understand that publication and Pro benefits are not guaranteed.
-          </span>
-        </label>
+        <div className="shrink-0 space-y-4 px-5 pb-4 pt-4 sm:px-6 sm:pb-5">
+          <label className="flex items-start gap-2.5 text-sm leading-5">
+            <Checkbox
+              checked={agreed}
+              onCheckedChange={(v) => setAgreed(v === true)}
+              aria-label="I agree to the MAS Developer Agreement"
+              className="mt-0.5 shrink-0"
+            />
+            <span>
+              I have read and agree to the MAS Developer Agreement, version {DEVELOPER_TERMS_VERSION}. I confirm
+              that I have authority to accept it, have the rights needed to distribute my products,
+              and understand that publication and Pro benefits are not guaranteed.
+            </span>
+          </label>
 
-        <DialogFooter className="gap-2 sm:gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button disabled={!agreed || pending} onClick={onAccept}>
-            {pending ? "Saving agreement…" : "Agree and continue"}
-          </Button>
-        </DialogFooter>
+          <DialogFooter className="flex-row justify-end gap-2 sm:gap-2">
+            <Button type="button" variant="outline" className="min-w-24 flex-1 sm:flex-none" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button type="button" className="min-w-36 flex-1 sm:flex-none" disabled={!agreed || pending} onClick={onAccept}>
+              {pending ? "Saving agreement…" : "Agree and continue"}
+            </Button>
+          </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   );
