@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Download, Shield } from "lucide-react";
+import { Bell, ChartNoAxesColumn, ClipboardList, Download, IdCard, Megaphone, Package, ShieldCheck, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -380,20 +380,47 @@ function AdminPage() {
 
   return (
     <AdminShell>
-      <h1 className="flex items-center gap-2 font-display text-2xl font-bold">
-        <Shield className="h-5 w-5" /> Admin panel
-      </h1>
-
-      <Tabs defaultValue="review" className="mt-4">
-        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <TabsTrigger value="review">Review</TabsTrigger>
-          <TabsTrigger value="ads">Ads</TabsTrigger>
-          <TabsTrigger value="releases">Releases</TabsTrigger>
-          <TabsTrigger value="reports">Reports</TabsTrigger>
-          <TabsTrigger value="kyc">KYC</TabsTrigger>
-          <TabsTrigger value="people">People</TabsTrigger>
-          <TabsTrigger value="notify">Notify</TabsTrigger>
-        </TabsList>
+      <div className="min-h-[calc(100dvh-4rem)] bg-[#F5F7FA] text-slate-900">
+        <header className="rounded-b-[24px] bg-[#0D1B4C] px-4 pb-12 pt-[calc(env(safe-area-inset-top)+1.25rem)] text-white">
+          <div className="mx-auto flex max-w-5xl items-center gap-3">
+            <ShieldCheck className="h-7 w-7 shrink-0" strokeWidth={1.8} />
+            <h1 className="font-display text-xl font-bold tracking-tight">Admin Panel</h1>
+          </div>
+        </header>
+        <div className="mx-auto max-w-5xl px-4">
+          <Tabs defaultValue="review" className="-mt-6">
+            <TabsList className="grid h-auto w-full grid-cols-4 gap-1.5 rounded-2xl border-0 bg-white p-2 shadow-[0_8px_28px_rgba(13,27,76,0.09)]">
+              <TabsTrigger value="review" className="group flex h-auto min-h-[76px] flex-col gap-1.5 rounded-xl bg-transparent px-1 py-2 text-slate-600 shadow-none data-[state=active]:bg-transparent data-[state=active]:text-[#0D1B4C] data-[state=active]:shadow-none">
+                <ClipboardList className="h-5 w-5" strokeWidth={1.6} />
+                <span className="rounded-full px-2.5 py-1 text-xs font-medium group-data-[state=active]:bg-[#0D1B4C] group-data-[state=active]:text-white">Review</span>
+              </TabsTrigger>
+              <TabsTrigger value="ads" className="group flex h-auto min-h-[76px] flex-col gap-1.5 rounded-xl bg-transparent px-1 py-2 text-slate-600 shadow-none data-[state=active]:bg-transparent data-[state=active]:text-[#0D1B4C] data-[state=active]:shadow-none">
+                <Megaphone className="h-5 w-5" strokeWidth={1.6} />
+                <span className="rounded-full px-2.5 py-1 text-xs font-medium group-data-[state=active]:bg-[#0D1B4C] group-data-[state=active]:text-white">Ads</span>
+              </TabsTrigger>
+              <TabsTrigger value="releases" className="group flex h-auto min-h-[76px] flex-col gap-1.5 rounded-xl bg-transparent px-1 py-2 text-slate-600 shadow-none data-[state=active]:bg-transparent data-[state=active]:text-[#0D1B4C] data-[state=active]:shadow-none">
+                <Package className="h-5 w-5" strokeWidth={1.6} />
+                <span className="rounded-full px-2.5 py-1 text-xs font-medium group-data-[state=active]:bg-[#0D1B4C] group-data-[state=active]:text-white">Releases</span>
+              </TabsTrigger>
+              <TabsTrigger value="reports" className="group flex h-auto min-h-[76px] flex-col gap-1.5 rounded-xl bg-transparent px-1 py-2 text-slate-600 shadow-none data-[state=active]:bg-transparent data-[state=active]:text-[#0D1B4C] data-[state=active]:shadow-none">
+                <ChartNoAxesColumn className="h-5 w-5" strokeWidth={1.6} />
+                <span className="rounded-full px-2.5 py-1 text-xs font-medium group-data-[state=active]:bg-[#0D1B4C] group-data-[state=active]:text-white">Reports</span>
+              </TabsTrigger>
+            </TabsList>
+            <TabsList className="mt-3 grid h-auto w-full grid-cols-3 gap-1.5 rounded-2xl border-0 bg-white p-2 shadow-[0_8px_28px_rgba(13,27,76,0.09)]">
+              <TabsTrigger value="kyc" className="group flex h-auto min-h-[76px] flex-col gap-1.5 rounded-xl bg-transparent px-1 py-2 text-slate-600 shadow-none data-[state=active]:bg-transparent data-[state=active]:text-[#0D1B4C] data-[state=active]:shadow-none">
+                <IdCard className="h-5 w-5" strokeWidth={1.6} />
+                <span className="rounded-full px-2.5 py-1 text-xs font-medium group-data-[state=active]:bg-[#0D1B4C] group-data-[state=active]:text-white">KYC</span>
+              </TabsTrigger>
+              <TabsTrigger value="people" className="group flex h-auto min-h-[76px] flex-col gap-1.5 rounded-xl bg-transparent px-1 py-2 text-slate-600 shadow-none data-[state=active]:bg-transparent data-[state=active]:text-[#0D1B4C] data-[state=active]:shadow-none">
+                <Users className="h-5 w-5" strokeWidth={1.6} />
+                <span className="rounded-full px-2.5 py-1 text-xs font-medium group-data-[state=active]:bg-[#0D1B4C] group-data-[state=active]:text-white">People</span>
+              </TabsTrigger>
+              <TabsTrigger value="notify" className="group flex h-auto min-h-[76px] flex-col gap-1.5 rounded-xl bg-transparent px-1 py-2 text-slate-600 shadow-none data-[state=active]:bg-transparent data-[state=active]:text-[#0D1B4C] data-[state=active]:shadow-none">
+                <Bell className="h-5 w-5" strokeWidth={1.6} />
+                <span className="rounded-full px-2.5 py-1 text-xs font-medium group-data-[state=active]:bg-[#0D1B4C] group-data-[state=active]:text-white">Notify</span>
+              </TabsTrigger>
+            </TabsList>
 
         <TabsContent value="review" className="mt-4 space-y-3">
           {listings.isLoading ? (
@@ -500,9 +527,23 @@ function AdminPage() {
           {releases.isLoading ? (
             <Skeleton className="h-24 w-full rounded-2xl" />
           ) : (releases.data ?? []).length === 0 ? (
-            <p className="surface-card p-6 text-center text-sm text-muted-foreground">
-              No release packages are awaiting review.
-            </p>
+            <section className="mt-5 flex min-h-[350px] flex-col items-center justify-center rounded-[20px] bg-white px-5 py-9 text-center shadow-[0_8px_28px_rgba(13,27,76,0.06)] sm:px-8">
+              <svg viewBox="0 0 240 190" role="img" aria-label="An open box with a checked document" className="mb-5 h-44 w-56 max-w-full">
+                <path d="M75 55 120 34l45 21-45 24-45-24Z" fill="#E7ECF5" stroke="#0D1B4C" strokeWidth="3" strokeLinejoin="round"/>
+                <path d="m75 55-31 16 47 25 29-16-45-25Z" fill="#AAB6CA" stroke="#0D1B4C" strokeWidth="3" strokeLinejoin="round"/>
+                <path d="m165 55 31 16-47 25-29-16 45-25Z" fill="#8796B0" stroke="#0D1B4C" strokeWidth="3" strokeLinejoin="round"/>
+                <path d="m91 96 29-16 29 16v49l-29 16-29-16V96Z" fill="#D8DFEA" stroke="#0D1B4C" strokeWidth="3" strokeLinejoin="round"/>
+                <path d="m120 80 29 16v49l-29 16V80Z" fill="#AAB6CA" stroke="#0D1B4C" strokeWidth="3" strokeLinejoin="round"/>
+                <path d="m75 55-8-31 42 18 11 23-45-10Z" fill="#C5CEDD" stroke="#0D1B4C" strokeWidth="3" strokeLinejoin="round"/>
+                <path d="m165 55 8-31-42 18-11 23 45-10Z" fill="#EEF1F6" stroke="#0D1B4C" strokeWidth="3" strokeLinejoin="round"/>
+                <path d="M103 15h36a7 7 0 0 1 7 7v51h-50V22a7 7 0 0 1 7-7Z" fill="#FFFFFF" stroke="#0D1B4C" strokeWidth="3"/>
+                <path d="M111 34h26M111 44h18" stroke="#AAB6CA" strokeWidth="3" strokeLinecap="round"/>
+                <path d="m112 57 7 7 14-15" fill="none" stroke="#0D1B4C" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              <h2 className="font-display text-xl font-bold text-[#0D1B4C]">No releases awaiting review</h2>
+              <p className="mt-2 text-sm text-slate-600">No release packages are awaiting review.</p>
+              <p className="mt-2 max-w-sm text-[13px] leading-5 text-slate-400">New releases will appear here when submitted for review.</p>
+            </section>
           ) : (
             (releases.data ?? []).map((release) => {
               const product = release.listings as
@@ -697,7 +738,9 @@ function AdminPage() {
             </Button>
           </div>
         </TabsContent>
-      </Tabs>
+          </Tabs>
+        </div>
+      </div>
     </AdminShell>
   );
 }
