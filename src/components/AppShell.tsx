@@ -138,20 +138,20 @@ export function AppShell({
                 key={item.to}
                 to={item.to}
                 aria-current={active ? "page" : undefined}
-                className="flex min-h-14 flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium"
+                className="flex min-h-14 flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium no-underline hover:no-underline"
               >
                 <span
-                  className={cn(
-                    "relative flex h-7 w-16 items-center justify-center rounded-full transition-colors",
-                    active ? "bg-accent text-accent-foreground" : "text-muted-foreground",
-                  )}
+                  className="relative flex h-7 w-16 items-center justify-center rounded-full transition-colors"
+                  style={active
+                    ? { backgroundColor: "#D2E3FC", color: "#1A73E8" }
+                    : { backgroundColor: "transparent", color: "#5F6368" }}
                 >
                   <Icon className="h-5 w-5" />
                   {item.to === "/notifications" && unread > 0 && (
                     <span className="absolute right-3 top-0 h-2 w-2 rounded-full bg-destructive" />
                   )}
                 </span>
-                <span className={active ? "text-foreground" : "text-muted-foreground"}>
+                <span className="text-muted-foreground">
                   {item.label}
                 </span>
               </Link>
