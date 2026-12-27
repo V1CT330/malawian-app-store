@@ -54,10 +54,11 @@ function ListingDetail() {
   const listingQuery = useQuery({
     queryKey: ["listing", slug],
     queryFn: async () => {
+      const isListingId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(slug);
       const { data, error } = await supabase
         .from("listings")
         .select("*")
-        .eq("slug", slug)
+        .eq(isListingId ? "id" : "slug", slug)
         .maybeSingle();
       if (error) throw error;
       return data as Listing | null;
