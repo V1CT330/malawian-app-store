@@ -33,6 +33,7 @@ import { AppIcon } from "@/components/ListingCard";
 import { ConsoleShell } from "@/components/console/ConsoleShell";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useProfile, useSignedUrl, useSocialUnreadCount } from "@/hooks/useSession";
+import { masDeveloperUrl, masSocialPostUrl } from "@/lib/mas-links";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { SocialNotificationsPanel } from "@/components/console/SocialNotificationsPanel";
@@ -938,9 +939,10 @@ function SocialPage() {
                       </button>
                       <Link to="/console/social-post/$postId" params={{ postId: post.id }} state={{ fromSocialFeed: true }} aria-label={postComments.length + " comments. Open discussion"} title={postComments.length + " comments"} className="flex flex-1 items-center justify-center gap-2 rounded-full bg-muted px-3 py-2 transition-colors hover:bg-muted/80 hover:text-foreground"><MessageCircle className="h-5 w-5" /></Link>
                       <button type="button" aria-label="Share post" title="Share post" onClick={() => {
-                        const shareText = post.body + "\n\n" + window.location.origin + "/console/social";
+                        const postUrl = masSocialPostUrl(post.id);
+                        const shareText = post.body + "\n\n" + postUrl;
                         if (navigator.share) {
-                          void navigator.share({ title: "MAS post by " + displayName(author), text: post.body, url: window.location.origin + "/console/social" }).catch(() => undefined);
+                          void navigator.share({ title: "MAS post by " + displayName(author), text: post.body, url: postUrl }).catch(() => undefined);
                         } else {
                           void navigator.clipboard.writeText(shareText).then(() => toast.success("Post copied for sharing")).catch(() => toast.error("Could not copy post"));
                         }
@@ -964,7 +966,7 @@ function SocialPage() {
                     </div>
                     <div className="mb-1 flex flex-wrap items-center gap-2">
                       {profile?.is_developer && <button type="button" onClick={() => {
-                        const url = window.location.origin + `/developers/${userId}`;
+                        const url = masDeveloperUrl(userId);
                         if (navigator.share) {
                           void navigator.share({ title: "My Malawian App Store profile", url }).catch(() => undefined);
                         } else {
